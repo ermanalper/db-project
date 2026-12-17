@@ -1,0 +1,86 @@
+# CSE3055 Term Project - Step #3 manifest. Fill in every field; keep keys and structure unchanged.
+# Every ID (V1, T1, P1, C1, ...) must appear as a test block header in sql/10_tests.sql:  PRINT '=== V1 vw_Name ===';
+step: PS3
+group_no: "G"
+grrep_student_id: "150123002"
+database_name: CSE3055_150123002
+sql_server_version: "SQL Server 2022 Developer"   # what you used for the run log
+members:
+  - {student_id: "", name: "", email: ""}
+  - {student_id: "", name: "", email: ""}
+  - {student_id: "", name: "", email: ""}
+
+tables:          # D1: >= 15 + AuditLog. type: transactional | master | lookup | log ; rows = count in the run log
+  - {name: AuditLog, type: log, rows: 0}
+  - {name: "", type: transactional, rows: 0}
+composite_pk_tables: ["", "", ""]                       # D3 >= 3
+identity_columns: ["Table.Col", "Table.Col", "Table.Col"]   # D3 >= 3
+unique_constraints: ["UQ_", "UQ_", "UQ_"]               # D3 >= 3
+fk_actions: {cascade: "FK_", set_null_or_default: "FK_"}   # D4
+check_constraints: ["CK_", "CK_", "CK_", "CK_", "CK_", "CK_"]   # D5 >= 6 (mark the two-column ones with *)
+default_constraints: ["DF_", "DF_", "DF_", "DF_", "DF_"]        # D5 >= 5
+computed_columns: ["Table.Col (PERSISTED)", "Table.Col"]        # D5 >= 2
+
+views:           # kind: window | rollup | indexed | division | security | recursive | crosstab
+  - {id: V1, name: "", kind: window, author: ""}
+  - {id: V2, name: "", kind: window, author: ""}
+  - {id: V3, name: "", kind: rollup, author: ""}
+  - {id: V4, name: "", kind: indexed, author: ""}
+  - {id: V5, name: "", kind: division, author: ""}
+  - {id: V6, name: "", kind: security, role: "", author: ""}
+  - {id: V7, name: "", kind: recursive, author: ""}
+  - {id: V8, name: "", kind: crosstab, author: ""}
+triggers:        # kind: audit | business_rule | derived | instead_of
+  - {id: T1, name: "", table: "", timing: AFTER, events: [UPDATE, DELETE], kind: audit, author: ""}
+  - {id: T2, name: "", table: "", timing: AFTER, events: [INSERT, UPDATE], kind: business_rule, rule: "BR-", author: ""}
+  - {id: T3, name: "", table: "", timing: AFTER, events: [INSERT, UPDATE], kind: business_rule, rule: "BR-", author: ""}
+  - {id: T4, name: "", table: "", timing: AFTER, events: [INSERT, UPDATE, DELETE], kind: derived, maintains: "Table.Col", author: ""}
+  - {id: T5, name: "", table_or_view: "", timing: INSTEAD OF, events: [DELETE], kind: instead_of, author: ""}
+procedures:      # kind: crud | workflow | report | batch | search ; isolation: null or level name
+  - {id: P1, name: "", kind: workflow, transactional: true, isolation: null, output_params: false, author: ""}
+  - {id: P2, name: "", kind: workflow, transactional: true, isolation: SERIALIZABLE, output_params: false, author: ""}
+  - {id: P3, name: "", kind: workflow, transactional: true, isolation: REPEATABLE READ, output_params: false, author: ""}
+  - {id: P4, name: "", kind: workflow, transactional: true, isolation: null, output_params: true, author: ""}
+  - {id: P5, name: "", kind: workflow, transactional: true, isolation: null, output_params: false, author: ""}
+  - {id: P6, name: "", kind: batch, transactional: true, isolation: null, output_params: false, author: ""}
+  - {id: P7, name: "", kind: search, transactional: false, isolation: null, output_params: false, author: ""}
+  - {id: P8, name: "", kind: report, transactional: false, isolation: null, output_params: false, author: ""}
+  - {id: P9, name: "", kind: report, transactional: false, isolation: null, output_params: false, author: ""}
+  - {id: P10, name: "", kind: workflow, transactional: false, isolation: null, output_params: false, author: ""}
+  - {id: P11, name: "", kind: crud, transactional: false, isolation: null, output_params: false, author: ""}
+  - {id: P12, name: "", kind: crud, transactional: false, isolation: null, output_params: false, author: ""}
+functions:
+  - {id: F1, name: "", kind: scalar, used_in: "", author: ""}
+  - {id: F2, name: "", kind: inline_tvf, used_in: "", author: ""}
+  - {id: F3, name: "", kind: multi_statement_tvf, used_in: "", author: ""}
+indexes:         # kind: any of composite, covering, filtered, foreign_key
+  - {id: I1, name: "", table: "", kind: [composite]}
+  - {id: I2, name: "", table: "", kind: [covering]}
+  - {id: I3, name: "", table: "", kind: [filtered]}
+  - {id: I4, name: "", table: "", kind: [foreign_key]}
+  - {id: I5, name: "", table: "", kind: []}
+benchmark_queries: ["I?", "I?", "I?"]   # the 3 indexes with before/after STATISTICS IO in the tests
+roles:           # R1: >= 3
+  - {name: "", test_user: "", allowed_example: "", denied_example: ""}
+constraint_tests:   # C1-C6: constraints not captured by the diagram (Step #2 rule numbers)
+  - {id: C1, rule: "BR-", enforced_by: "T2 / CK_... / P?"}
+
+work_split:      # W1: each member authors >= 8 programmable objects (same IDs as the 'author' fields)
+  "<student_id>": [V1, T1, P1, F1]
+
+# ---------------------------------------------------------------------------------------------------------------
+# AI use declaration (replaces we_swear.txt). Declare EVERY use of a generative AI tool (ChatGPT, Claude, Gemini,
+# Copilot, ...). Declared use is not penalized; undeclared use is treated as cheating.
+ai_used: true                  # false if no AI tool was used (then leave ai_use empty: [])
+ai_use:
+  - tool: ""                   # e.g. "ChatGPT (GPT-5)", "GitHub Copilot"
+    where: ""                  # report section, file name or object IDs, e.g. "report section 6", "P4, V7", "03_data.sql"
+    purpose: ""                # e.g. "generate realistic sample names and addresses", "first draft of trigger T2"
+    member: ""                 # student ID of the member who used it
+    how_checked: ""            # how the group checked / changed the result
+statement: >-
+  We declare that every use of AI tools in this submission is listed above, that everything not listed is our own
+  work, and that every member of the group understands and can explain and modify every part of this submission
+  without AI help. We understand that undeclared AI use, or a project essentially produced by an AI tool, is treated
+  as cheating.
+statement_accepted_by: ["", "", ""]   # student IDs of all three members

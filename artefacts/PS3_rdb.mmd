@@ -1,0 +1,335 @@
+erDiagram
+    STOCK_TRANSFER {
+        INT TransferID PK
+        DATE TransferDate
+        NVARCHAR Status
+        INT FromBranchID FK
+        INT ToBranchID FK
+        INT InitiatedByStaffID FK
+    }
+    STOCK_TRANSFER_ITEM {
+        INT TransferID PK, FK
+        INT ItemID PK, FK
+        INT Quantity
+    }
+    BRANCH_STOCK {
+        INT BranchID PK, FK
+        INT ItemID PK, FK
+        INT QuantityOnHand
+        INT CriticalLevel
+    }
+    ITEM {
+        INT ItemID PK
+        NVARCHAR Name
+        NVARCHAR Category
+        NVARCHAR Unit
+        DECIMAL UnitCost
+    }
+    SERVICE_ITEM {
+        INT ServiceID PK, FK
+        INT ItemID PK, FK
+        INT QuantityPerUse
+    }
+    SUPPLIER {
+        INT SupplierID PK
+        NVARCHAR Name
+        NVARCHAR TaxNo UK
+        NVARCHAR Email "nullable"
+        NVARCHAR Street
+        NVARCHAR District
+        NVARCHAR City
+        NVARCHAR PostalCode
+    }
+    SUPPLIER_PHONE {
+        NVARCHAR Phone PK
+        INT SupplierID PK, FK
+    }
+    SUPPLIER_ITEM {
+        INT SupplierID PK, FK
+        INT ItemID PK, FK
+        DECIMAL UnitPrice
+        INT LeadTimeDays
+    }
+    PURCHASE_ORDER {
+        INT PurchaseOrderID PK
+        DATE OrderDate
+        DATE ExpectedDate "nullable"
+        NVARCHAR Status
+        INT SupplierID FK
+        INT DeliveryBranchID FK
+        INT PlacedByStaffID FK
+    }
+    PURCHASE_ORDER_LINE {
+        INT PurchaseOrderID PK, FK
+        INT ItemID PK, FK
+        INT OrderedQty
+        DECIMAL UnitPrice
+        INT ReceivedQty "nullable"
+        DATETIME2 ReceivedAt "nullable"
+    }
+    BRANCH {
+        INT BranchID PK
+        NVARCHAR Name
+        NVARCHAR Street
+        NVARCHAR District
+        NVARCHAR City
+        NVARCHAR PostalCode
+        NVARCHAR Phone
+        DATE ManagerStartDate "nullable"
+        INT ManagerStaffID FK, UK "nullable"
+    }
+    ROOM {
+        NVARCHAR RoomNo PK
+        INT BranchID PK, FK
+        NVARCHAR RoomType
+        INT Floor
+    }
+    DEVICE {
+        INT DeviceID PK
+        NVARCHAR SerialNo UK
+        NVARCHAR DeviceType
+        NVARCHAR Model
+        NVARCHAR Manufacturer
+        DATE PurchaseDate
+        DATE WarrantyEnd "nullable"
+        NVARCHAR Status
+        INT BranchID FK
+        NVARCHAR RoomNo FK
+    }
+    DEVICE_MAINTENANCE {
+        NVARCHAR MaintenanceType PK
+        DATE ScheduledDate PK
+        INT DeviceID PK, FK
+        DATE CompletedDate "nullable"
+        NVARCHAR Description "nullable"
+    }
+    STAFF {
+        INT StaffID PK
+        NVARCHAR IdentityNo UK
+        NVARCHAR FirstName
+        NVARCHAR LastName
+        NVARCHAR StaffType
+        NVARCHAR Specialty "nullable"
+        NVARCHAR Title "nullable"
+        NVARCHAR Email
+        DATE HireDate
+        BIT IsActive
+        INT BranchID FK
+    }
+    STAFF_PHONE {
+        NVARCHAR Phone PK
+        INT StaffID PK, FK
+    }
+    STAFF_LEAVE {
+        DATE StartDate PK
+        INT StaffID PK, FK
+        DATE EndDate
+        NVARCHAR Reason "nullable"
+    }
+    DOCTOR_SCHEDULE {
+        INT ScheduleID PK
+        INT Weekday
+        TIME StartTime
+        TIME EndTime
+        INT SlotMinutes
+        DATE ValidFrom
+        DATE ValidTo "nullable"
+        INT StaffID FK
+        INT BranchID FK
+    }
+    PATIENT {
+        INT PatientID PK
+        NVARCHAR IdentityNo UK
+        NVARCHAR FirstName
+        NVARCHAR LastName
+        DATE BirthDate
+        NCHAR Sex
+        NVARCHAR Email "nullable"
+        NVARCHAR Street
+        NVARCHAR District
+        NVARCHAR City
+        NVARCHAR PostalCode
+        NVARCHAR BloodType "nullable"
+        DATETIME2 RegisteredAt
+    }
+    PATIENT_PHONE {
+        NVARCHAR Phone PK
+        INT PatientID PK, FK
+    }
+    PATIENT_ALLERGY {
+        NVARCHAR Allergy PK
+        INT PatientID PK, FK
+    }
+    PATIENT_CHRONIC_CONDITION {
+        NVARCHAR DiagnosisCode PK
+        INT PatientID PK, FK
+    }
+    INSURANCE_POLICY {
+        INT PatientID PK, FK
+        INT CompanyID PK, FK
+        NVARCHAR PolicyNo UK
+        DATE ValidFrom
+        DATE ValidTo
+    }
+    APPOINTMENT {
+        INT AppointmentID PK
+        DATETIME2 AppointmentStart
+        NVARCHAR Status
+        DATETIME2 BookedAt
+        NVARCHAR Channel
+        DATETIME2 CheckedInAt "nullable"
+        DATETIME2 CancelledAt "nullable"
+        NVARCHAR CancelReason "nullable"
+        INT PatientID FK
+        INT ScheduleID FK
+        INT RegisteredByStaffID FK "nullable"
+        INT RescheduledFromID FK, UK "nullable"
+    }
+    EXAMINATION {
+        INT ExaminationID PK
+        DATETIME2 StartedAt
+        NVARCHAR Complaint
+        NVARCHAR Findings "nullable"
+        NVARCHAR DoctorNotes "nullable"
+        INT AppointmentID FK, UK
+    }
+    EXAMINATION_DIAGNOSIS {
+        NVARCHAR DiagnosisCode PK
+        INT ExaminationID PK, FK
+        BIT IsPrimary
+    }
+    EXAMINATION_PRESCRIPTION {
+        NVARCHAR Medication PK
+        INT ExaminationID PK, FK
+        NVARCHAR Dose
+        NVARCHAR Frequency
+        INT DurationDays
+    }
+    LAB_REQUEST {
+        INT ExaminationID PK, FK
+        INT ServiceID PK, FK
+        NVARCHAR ResultValue "nullable"
+        DATETIME2 ResultAt "nullable"
+    }
+    SERVICE {
+        INT ServiceID PK
+        NVARCHAR Name
+        NVARCHAR Category
+        DECIMAL CurrentPrice
+        BIT IsActive
+    }
+    PROCEDURE_TYPE {
+        INT ServiceID PK, FK
+        INT DurationMinutes
+        NVARCHAR RequiredRoomType
+    }
+    LAB_TEST {
+        INT ServiceID PK, FK
+        NVARCHAR SampleType
+        NVARCHAR Unit
+        DECIMAL RefMin "nullable"
+        DECIMAL RefMax "nullable"
+    }
+    PROCEDURE {
+        INT ProcedureID PK
+        DATETIME2 ScheduledStart
+        DATETIME2 ScheduledEnd
+        NVARCHAR Status
+        DATETIME2 PerformedAt "nullable"
+        NVARCHAR Notes "nullable"
+        INT ServiceID FK
+        INT ExaminationID FK
+        INT PerformedByStaffID FK
+        INT BranchID FK
+        NVARCHAR RoomNo FK
+        INT DeviceID FK
+    }
+    COVERAGE {
+        INT CompanyID PK, FK
+        INT ServiceID PK, FK
+        DECIMAL CoveragePercent
+    }
+    INSURANCE_COMPANY {
+        INT CompanyID PK
+        NVARCHAR Name
+        NVARCHAR Type
+    }
+    INVOICE {
+        INT InvoiceID PK
+        DATETIME2 IssuedAt
+        NVARCHAR ClaimStatus "nullable"
+        DATETIME2 ClaimSubmittedAt "nullable"
+        DECIMAL InsurerPaidAmount "nullable"
+        INT ExaminationID FK, UK
+        INT CompanyID FK "nullable"
+        INT PreparedByStaffID FK
+    }
+    INVOICE_LINE {
+        INT InvoiceID PK, FK
+        INT ServiceID PK, FK
+        INT Quantity
+        DECIMAL UnitPrice
+        DECIMAL InsurerShare
+        DECIMAL PatientShare
+    }
+    INVOICE_PAYMENT {
+        DATETIME2 PaidAt PK
+        INT InvoiceID PK, FK
+        DECIMAL Amount
+        NVARCHAR Method
+    }
+    BRANCH ||..o{ STOCK_TRANSFER : "Sends"
+    BRANCH ||..o{ STOCK_TRANSFER : "Receives"
+    STAFF ||..o{ STOCK_TRANSFER : "Initiates"
+    STOCK_TRANSFER ||--o{ STOCK_TRANSFER_ITEM : "Moves"
+    ITEM ||--o{ STOCK_TRANSFER_ITEM : "Moves"
+    BRANCH ||--o{ BRANCH_STOCK : "Stocks"
+    ITEM ||--o{ BRANCH_STOCK : "Stocks"
+    SERVICE ||--o{ SERVICE_ITEM : "Consumes"
+    ITEM ||--o{ SERVICE_ITEM : "Consumes"
+    SUPPLIER ||--o{ SUPPLIER_PHONE : "has phone"
+    SUPPLIER ||--o{ SUPPLIER_ITEM : "Supplies"
+    ITEM ||--o{ SUPPLIER_ITEM : "Supplies"
+    SUPPLIER ||..o{ PURCHASE_ORDER : "Fulfils"
+    BRANCH ||..o{ PURCHASE_ORDER : "Is delivered to"
+    STAFF ||..o{ PURCHASE_ORDER : "Places"
+    PURCHASE_ORDER ||--o{ PURCHASE_ORDER_LINE : "Contains"
+    ITEM ||--o{ PURCHASE_ORDER_LINE : "Contains"
+    STAFF |o..o| BRANCH : "Manages"
+    BRANCH ||--o{ ROOM : "Has (identifying)"
+    ROOM ||..o{ DEVICE : "Houses"
+    DEVICE ||--o{ DEVICE_MAINTENANCE : "has maintenance"
+    BRANCH ||..o{ STAFF : "Employs"
+    STAFF ||--o{ STAFF_PHONE : "has phone"
+    STAFF ||--o{ STAFF_LEAVE : "takes leave"
+    STAFF ||..o{ DOCTOR_SCHEDULE : "Works on"
+    BRANCH ||..o{ DOCTOR_SCHEDULE : "Hosts"
+    PATIENT ||--o{ PATIENT_PHONE : "has phone"
+    PATIENT ||--o{ PATIENT_ALLERGY : "has allergy"
+    PATIENT ||--o{ PATIENT_CHRONIC_CONDITION : "has condition"
+    PATIENT ||--o{ INSURANCE_POLICY : "Holds policy"
+    INSURANCE_COMPANY ||--o{ INSURANCE_POLICY : "Holds policy"
+    PATIENT ||..o{ APPOINTMENT : "Books"
+    DOCTOR_SCHEDULE ||..o{ APPOINTMENT : "Is scheduled under"
+    STAFF |o..o{ APPOINTMENT : "Registers"
+    APPOINTMENT |o..o| APPOINTMENT : "Reschedules"
+    APPOINTMENT ||..o| EXAMINATION : "Results in"
+    EXAMINATION ||--o{ EXAMINATION_DIAGNOSIS : "has diagnosis"
+    EXAMINATION ||--o{ EXAMINATION_PRESCRIPTION : "has prescription"
+    EXAMINATION ||--o{ LAB_REQUEST : "Requests"
+    LAB_TEST ||--o{ LAB_REQUEST : "Requests"
+    SERVICE ||--o| PROCEDURE_TYPE : "ISA (d, partial)"
+    SERVICE ||--o| LAB_TEST : "ISA (d, partial)"
+    PROCEDURE_TYPE ||..o{ PROCEDURE : "Is of type"
+    EXAMINATION ||..o{ PROCEDURE : "Orders"
+    STAFF ||..o{ PROCEDURE : "Performs"
+    ROOM ||..o{ PROCEDURE : "Takes place in"
+    DEVICE ||..o{ PROCEDURE : "Uses"
+    INSURANCE_COMPANY ||--o{ COVERAGE : "Covers"
+    SERVICE ||--o{ COVERAGE : "Covers"
+    EXAMINATION ||..o| INVOICE : "Is billed in"
+    INSURANCE_COMPANY |o..o{ INVOICE : "Is charged"
+    STAFF ||..o{ INVOICE : "Prepares"
+    INVOICE ||--o{ INVOICE_LINE : "Includes"
+    SERVICE ||--o{ INVOICE_LINE : "Includes"
+    INVOICE ||--o{ INVOICE_PAYMENT : "has payment"
