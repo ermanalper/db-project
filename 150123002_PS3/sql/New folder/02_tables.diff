@@ -1,0 +1,272 @@
+--- /dev/fd/63	2026-12-18 19:32:11.153738544 +0300
++++ /dev/fd/62	2026-12-18 19:32:11.153738544 +0300
+@@ -13,13 +13,13 @@
+ 	BirthDate date NOT NULL,
+ 	Sex varchar(1) NOT NULL, -- F or M
+ 	Email varchar(40) NULL,
+-	Street nvarchar(20) NOT NULL,
+-	District nvarchar(20) NOT NULL,
+-	City nvarchar(20) NOT NULL,
++	Street nvarchar(100) NOT NULL,
++	District nvarchar(50) NOT NULL,
++	City nvarchar(50) NOT NULL,
+ 	PostalCode varchar(20) NOT NULL,
+ 	BloodType varchar(3) NULL, -- e.g. 0+, AB-
+-	RegisteredAt datetime NOT NULL CONSTRAINT DF_Patient_RegisteredAt DEFAULT SYSDATETIME(),
+-	CONSTRAINT CK_Patient_EmailFormat CHECK(Email LIKE '%@%.com%'),
++	RegisteredAt datetime2 NOT NULL CONSTRAINT DF_Patient_RegisteredAt DEFAULT SYSDATETIME(),
++	CONSTRAINT CK_Patient_EmailFormat CHECK(Email LIKE '%_@_%._%'),
+ 	CONSTRAINT PK_Patient PRIMARY KEY (PatientID),
+ 	CONSTRAINT CK_Patient_BirthDateNotInFuture CHECK (BirthDate <= CAST(GETDATE() AS date)),
+ 	CONSTRAINT UQ_Patient_IdentityNo UNIQUE (IdentityNo),
+@@ -28,10 +28,10 @@
+ 
+ CREATE TABLE Branch(
+ 	BranchID int NOT NULL,
+-	Name nvarchar(20) NOT NULL,
+-	Street nvarchar(20) NOT NULL,
+-	District nvarchar(20) NOT NULL,
+-	City nvarchar(20) NOT NULL,
++	Name nvarchar(50) NOT NULL,
++	Street nvarchar(100) NOT NULL,
++	District nvarchar(50) NOT NULL,
++	City nvarchar(50) NOT NULL,
+ 	PostalCode varchar(20) NOT NULL,
+ 	Phone varchar(20) NOT NULL,
+ 	ManagerStartDate date NULL,
+@@ -39,7 +39,7 @@
+ --	CONSTRAINT UQ_Branch_ManagerStaffID UNIQUE (ManagerStaffID), this is deleted because unique only allows 1 NULL entry in the whole table
+ 	CONSTRAINT PK_Branch PRIMARY KEY (BranchID)
+ );
+-CREATE UNIQUE INDEX UQ_Branch_MangerStaffID
++CREATE UNIQUE INDEX UQ_Branch_ManagerStaffID
+ ON Branch(ManagerStaffID)
+ WHERE ManagerStaffID IS NOT NULL;
+ 
+@@ -52,15 +52,15 @@
+ 	Specialty nvarchar(30) NULL,
+ 	Title nvarchar(10) NOT NULL,
+ 	Email varchar(40) NOT NULL,
+-	HireDate datetime2 NOT NULL,
++	HireDate date NOT NULL,
+ 	IsActive bit NOT NULL CONSTRAINT
+ 	DF_Staff_IsActive DEFAULT 1,
+ 	BranchID int NOT NULL,
+ 	CONSTRAINT PK_Staff PRIMARY KEY (StaffID),
+-	CONSTRAINT CK_Staff_EmailFormat CHECK(Email LIKE '%@%.com%'),
++	CONSTRAINT CK_Staff_EmailFormat CHECK(Email LIKE '%_@_%._%'),
+ 	CONSTRAINT FK_Staff_Branch_BranchID FOREIGN KEY (BranchID) REFERENCES Branch(BranchID) ON DELETE NO ACTION ON UPDATE NO ACTION,
+ 	CONSTRAINT UQ_Staff_IdentityNo UNIQUE (IdentityNo),
+-	CONSTRAINT CK_Staff_Title CHECK (Title IN ('Dr.', 'Uzm. Dr.', 'Doç. Dr.', 'Prof. Dr.', ''))
++	CONSTRAINT CK_Staff_Title CHECK (Title IN (N'Dr.', N'Uzm. Dr.', N'Doç. Dr.', N'Prof. Dr.', N''))
+ );
+ -- alter Branch to add FK to Staff
+ ALTER TABLE Branch
+@@ -101,7 +101,7 @@
+ );
+ 
+ CREATE TABLE Appointment(
+-	AppointmentID int NOT NULL,
++	AppointmentID int IDENTITY(1,1) NOT NULL,
+ 	AppointmentStart datetime2 NOT NULL,
+ 	Status varchar(20) NOT NULL CONSTRAINT
+ 	DF_Appointment_Status DEFAULT 'scheduled',
+@@ -124,7 +124,7 @@
+ 	CONSTRAINT CK_Appointment_CancellNullUnlessCancelled CHECK ((Status = 'cancelled' AND CancelledAt IS NOT NULL) OR (Status != 'cancelled' AND CancelledAt IS NULL)), -- pq' + p'q -> XOR
+ 	CONSTRAINT CK_Appointment_Status CHECK (Status IN ('scheduled', 'completed', 'cancelled', 'no_show')),
+ 	CONSTRAINT CK_Appointment_Channel CHECK (Channel IN ('online', 'reception', 'phone')),
+-	CONSTRAINT FK_Appointment PRIMARY KEY (AppointmentID)
++	CONSTRAINT PK_Appointment PRIMARY KEY (AppointmentID)
+ );
+ CREATE UNIQUE INDEX UQ_Appointment_RescheduledFromID
+ ON Appointment(RescheduledFromID)
+@@ -136,7 +136,7 @@
+ REFERENCES Appointment(AppointmentID) ON DELETE NO ACTION ON UPDATE NO ACTION; 
+ 
+ CREATE TABLE Examination(
+-	ExaminationID int NOT NULL,
++	ExaminationID int IDENTITY(1,1) NOT NULL,
+ 	StartedAt datetime2 NOT NULL,
+ 	Complaint nvarchar(400) NOT NULL,
+ 	Findings nvarchar(400) NULL,
+@@ -175,30 +175,6 @@
+ 	CONSTRAINT UQ_Device_SerialNo UNIQUE (SerialNo),
+ 	CONSTRAINT PK_Device PRIMARY KEY (DeviceID)
+ );
+-CREATE TABLE [Procedure](
+-	ProcedureID int NOT NULL,
+-	ScheduledStart datetime2 NOT NULL,
+-	ScheduledEnd datetime2 NOT NULL,
+-	Status varchar(20) NOT NULL CONSTRAINT
+-	DF_Procedure_Status DEFAULT 'scheduled',
+-	PerformedAt datetime2 NULL,
+-	Notes nvarchar(400) NULL,
+-	ServiceID int NOT NULL,
+-	ExaminationID int NOT NULL,
+-	BranchID int NOT NULL,
+-	RoomNo varchar(20) NOT NULL,
+-	DeviceID int NOT NULL,
+-	PerformedByStaffID int NOT NULL,
+-	CONSTRAINT FK_Procedure_Staff_PerformedByStaffID FOREIGN KEY (PerformedByStaffID) REFERENCES Staff(StaffID) ON DELETE NO ACTION ON UPDATE NO ACTION,
+-	CONSTRAINT FK_Procedure_Device_DeviceID FOREIGN KEY (DeviceID) REFERENCES Device(DeviceID) ON DELETE NO ACTION ON UPDATE NO ACTION,
+-	CONSTRAINT FK_Procedure_Room_BranchID_RoomNo FOREIGN KEY (BranchID, RoomNo) REFERENCES Room(BranchID, RoomNo) ON DELETE NO ACTION ON UPDATE NO ACTION,
+-	CONSTRAINT FK_Procedure_Examination_ExaminationID FOREIGN KEY (ExaminationID) REFERENCES Examination(ExaminationID) ON DELETE NO ACTION ON UPDATE NO ACTION,
+-	CONSTRAINT FK_Procedure_Service_ServiceID FOREIGN KEY (ServiceID) REFERENCES [Service](ServiceID) ON DELETE NO ACTION ON UPDATE NO ACTION,
+-	CONSTRAINT CK_Procedure_ValidPerformedAt CHECK ((PerformedAt IS NULL AND Status != 'performed') OR (PerformedAt IS NOT NULL AND Status = 'performed')),
+-	CONSTRAINT CK_Procedure_ValidStatus CHECK (Status IN ('scheduled', 'performed', 'cancelled')),
+-	CONSTRAINT CK_Procedure_ValidDates CHECK (ScheduledEnd > ScheduledStart),
+-	CONSTRAINT PK_Procedure PRIMARY KEY (ProcedureID)
+-);
+ 
+ -- subtype of Service
+ CREATE TABLE LabTest(
+@@ -217,16 +193,41 @@
+ CREATE TABLE ProcedureType(
+ 	ServiceID int NOT NULL,
+ 	DurationMinutes int NOT NULL,
+-	RequiredRoomType varchar(20),
++	RequiredRoomType varchar(20) NOT NULL,
+ 	CONSTRAINT CK_ProcedureType_ValidRoomType CHECK (RequiredRoomType IN ('consultation', 'ultrasound', 'ecg', 'intervention', 'laboratory', 'storage')),
+ 	CONSTRAINT CK_ProcedureType_PosDurationMin CHECK(DurationMinutes > 0),
+ 	CONSTRAINT  PK_ProcedureType PRIMARY KEY (ServiceID),
+ 	CONSTRAINT FK_ProcedureType_Service_ServiceID FOREIGN KEY (ServiceID) REFERENCES Service(ServiceID) ON DELETE CASCADE ON UPDATE NO ACTION
+ );
+ 
++CREATE TABLE [Procedure](
++	ProcedureID int IDENTITY(1,1) NOT NULL,
++	ScheduledStart datetime2 NOT NULL,
++	ScheduledEnd datetime2 NOT NULL,
++	Status varchar(20) NOT NULL CONSTRAINT
++	DF_Procedure_Status DEFAULT 'scheduled',
++	PerformedAt datetime2 NULL,
++	Notes nvarchar(400) NULL,
++	ServiceID int NOT NULL,
++	ExaminationID int NOT NULL,
++	BranchID int NOT NULL,
++	RoomNo varchar(20) NOT NULL,
++	DeviceID int NOT NULL,
++	PerformedByStaffID int NOT NULL,
++	CONSTRAINT FK_Procedure_Staff_PerformedByStaffID FOREIGN KEY (PerformedByStaffID) REFERENCES Staff(StaffID) ON DELETE NO ACTION ON UPDATE NO ACTION,
++	CONSTRAINT FK_Procedure_Device_DeviceID FOREIGN KEY (DeviceID) REFERENCES Device(DeviceID) ON DELETE NO ACTION ON UPDATE NO ACTION,
++	CONSTRAINT FK_Procedure_Room_BranchID_RoomNo FOREIGN KEY (BranchID, RoomNo) REFERENCES Room(BranchID, RoomNo) ON DELETE NO ACTION ON UPDATE NO ACTION,
++	CONSTRAINT FK_Procedure_Examination_ExaminationID FOREIGN KEY (ExaminationID) REFERENCES Examination(ExaminationID) ON DELETE NO ACTION ON UPDATE NO ACTION,
++	CONSTRAINT FK_Procedure_ProcedureType_ServiceID FOREIGN KEY (ServiceID) REFERENCES ProcedureType(ServiceID) ON DELETE NO ACTION ON UPDATE NO ACTION,
++	CONSTRAINT CK_Procedure_ValidPerformedAt CHECK ((PerformedAt IS NULL AND Status != 'performed') OR (PerformedAt IS NOT NULL AND Status = 'performed')),
++	CONSTRAINT CK_Procedure_ValidStatus CHECK (Status IN ('scheduled', 'performed', 'cancelled')),
++	CONSTRAINT CK_Procedure_ValidDates CHECK (ScheduledEnd > ScheduledStart),
++	CONSTRAINT PK_Procedure PRIMARY KEY (ProcedureID)
++);
++
+ CREATE TABLE InsuranceCompany(
+ 	CompanyID int NOT NULL,
+-	Name nvarchar(20) NOT NULL,
++	Name nvarchar(50) NOT NULL,
+ 	Type varchar(10) NOT NULL,
+ 	CONSTRAINT CK_InsuranceCompany_ValidType CHECK(Type IN ('public', 'private')),
+ 	CONSTRAINT UQ_InsuranceCompany_Name UNIQUE (Name),
+@@ -234,9 +235,10 @@
+ );
+ 
+ CREATE TABLE Invoice(
+-	InvoiceID int NOT NULL,
++	InvoiceID int IDENTITY(1,1) NOT NULL,
+ 	IssuedAt datetime2 NOT NULL,
+ 	ClaimStatus varchar(20) NULL,
++	ClaimSubmittedAt datetime2 NULL,
+ 	InsurerPaidAmount decimal(10,2) NULL,
+ 	ExaminationID int NOT NULL,
+ 	CompanyID int NULL,
+@@ -247,6 +249,8 @@
+ 	CONSTRAINT UQ_Invoice_ExaminationID UNIQUE (ExaminationID),
+ 	CONSTRAINT CK_Invoice_PositiveAmount CHECK(InsurerPaidAmount IS NULL OR InsurerPaidAmount >= 0),
+ 	CONSTRAINT CK_Invoice_ValidStatus CHECK(ClaimStatus IN ('not_submitted', 'submitted', 'paid', 'partially_paid', 'rejected')),
++	CONSTRAINT CK_Invoice_ClaimOnlyWithInsurer CHECK ((CompanyID IS NULL AND ClaimStatus IS NULL) OR (CompanyID IS NOT NULL AND ClaimStatus IS NOT NULL)),
++	CONSTRAINT CK_Invoice_ClaimAfterIssue CHECK (ClaimSubmittedAt IS NULL OR ClaimSubmittedAt >= IssuedAt),
+ 	CONSTRAINT PK_Invoice PRIMARY KEY (InvoiceID)
+ );
+ 
+@@ -265,24 +269,24 @@
+ 
+ CREATE TABLE Supplier(
+ 	SupplierID int NOT NULL,
+-	Name nvarchar(50),
+-	TaxNo varchar(10),
++	Name nvarchar(100) NOT NULL,
++	TaxNo varchar(10) NOT NULL,
+ 	Email varchar(50) NULL,
+-	Street nvarchar(20) NOT NULL,
+-	District nvarchar(20) NOT NULL,
+-	City nvarchar(20) NOT NULL,
++	Street nvarchar(100) NOT NULL,
++	District nvarchar(50) NOT NULL,
++	City nvarchar(50) NOT NULL,
+ 	PostalCode varchar(10) NOT NULL,
+-	CONSTRAINT CK_Supplier_EmailFormat CHECK(Email LIKE '%@%.com%'),
++	CONSTRAINT CK_Supplier_EmailFormat CHECK(Email LIKE '%_@_%._%'),
+ 	CONSTRAINT CK_Supplier_ValidTaxNo CHECK (TaxNo NOT LIKE '%[^0-9]%' AND LEN(TaxNo) = 10),
+ 	CONSTRAINT UQ_Supplier_TaxNo UNIQUE (TaxNo),
+ 	CONSTRAINT PK_Supplier PRIMARY KEY (SupplierID)
+ );
+ 
+ CREATE TABLE PurchaseOrder(
+-	PurchaseOrderID int NOT NULL,
++	PurchaseOrderID int IDENTITY(1,1) NOT NULL,
+ 	OrderDate date NOT NULL,
+ 	ExpectedDate date NULL,
+-	Status varchar(30),
++	Status varchar(30) NOT NULL CONSTRAINT DF_PurchaseOrder_Status DEFAULT 'draft',
+ 	SupplierID int NOT NULL,
+ 	DeliveryBranchID int NOT NULL,
+ 	PlacedByStaffID int NOT NULL,
+@@ -393,8 +397,8 @@
+ 	ValidTo date NOT NULL,
+ 	CONSTRAINT PK_InsurancePolicy PRIMARY KEY (PatientID, CompanyID),
+ 	CONSTRAINT UQ_InsurancePolicy_PolicyNo UNIQUE (PolicyNo),
+-	CONSTRAINT FK_InsurancePolicy_Company_CompanyID FOREIGN KEY (CompanyID) REFERENCES InsuranceCompany(CompanyID) ON DELETE NO ACTION ON UPDATE NO ACTION,
+-	CONSTRAINT FK_InsurancePolicy_Patient_PatiendID FOREIGN KEY (PatientID) REFERENCES Patient(PatientID) ON DELETE NO ACTION ON UPDATE NO ACTION
++	CONSTRAINT FK_InsurancePolicy_InsuranceCompany_CompanyID FOREIGN KEY (CompanyID) REFERENCES InsuranceCompany(CompanyID) ON DELETE NO ACTION ON UPDATE NO ACTION,
++	CONSTRAINT FK_InsurancePolicy_Patient_PatientID FOREIGN KEY (PatientID) REFERENCES Patient(PatientID) ON DELETE NO ACTION ON UPDATE NO ACTION
+ );
+ 
+ CREATE TABLE Coverage(
+@@ -484,7 +488,7 @@
+ );
+ 
+ CREATE TABLE StockTransfer(
+-	TransferID int NOT NULL,
++	TransferID int IDENTITY(1,1) NOT NULL,
+ 	TransferDate date NOT NULL,
+ 	Status varchar(20) NOT NULL,
+ 	FromBranchID int NOT NULL,
+@@ -508,6 +512,31 @@
+ 	CONSTRAINT FK_StockTransferItem_Item_ItemID FOREIGN KEY (ItemID) REFERENCES Item(ItemID) ON DELETE NO ACTION ON UPDATE NO ACTION
+ );
+ 
++-- login accounts for the Step #4 web application (passwords are stored only as salted hashes)
++CREATE TABLE UserAccount(
++	UserID int IDENTITY(1,1) NOT NULL,
++	Username varchar(50) NOT NULL,
++	PasswordHash varbinary(64) NOT NULL, -- HASHBYTES('SHA2_512', salt + password)
++	PasswordSalt varbinary(16) NOT NULL,
++	Role varchar(30) NOT NULL,
++	StaffID int NULL,
++	PatientID int NULL,
++	IsActive bit NOT NULL CONSTRAINT DF_UserAccount_IsActive DEFAULT 1,
++	CreatedAt datetime2 NOT NULL CONSTRAINT DF_UserAccount_CreatedAt DEFAULT SYSDATETIME(),
++	LastLoginAt datetime2 NULL,
++	CONSTRAINT PK_UserAccount PRIMARY KEY (UserID),
++	CONSTRAINT UQ_UserAccount_Username UNIQUE (Username),
++	CONSTRAINT CK_UserAccount_ValidRole CHECK (Role IN ('patient', 'receptionist', 'doctor', 'lab_technician', 'clinic_manager', 'purchasing_officer', 'biomedical_technician')),
++	-- a patient account belongs to a patient, every other account to a staff member
++	CONSTRAINT CK_UserAccount_Owner CHECK ((Role = 'patient' AND PatientID IS NOT NULL AND StaffID IS NULL) OR (Role <> 'patient' AND StaffID IS NOT NULL AND PatientID IS NULL)),
++	CONSTRAINT CK_UserAccount_LoginAfterCreate CHECK (LastLoginAt IS NULL OR LastLoginAt >= CreatedAt),
++	CONSTRAINT FK_UserAccount_Staff_StaffID FOREIGN KEY (StaffID) REFERENCES Staff(StaffID) ON DELETE NO ACTION ON UPDATE NO ACTION,
++	CONSTRAINT FK_UserAccount_Patient_PatientID FOREIGN KEY (PatientID) REFERENCES Patient(PatientID) ON DELETE CASCADE ON UPDATE NO ACTION
++);
++-- one account per person (UNIQUE would allow only one NULL, so filtered indexes are used)
++CREATE UNIQUE INDEX UQ_UserAccount_StaffID ON UserAccount(StaffID) WHERE StaffID IS NOT NULL;
++CREATE UNIQUE INDEX UQ_UserAccount_PatientID ON UserAccount(PatientID) WHERE PatientID IS NOT NULL;
++
+ -- filled only by the audit trigger (T1), no FK because log rows must stay after the original row is deleted
+ CREATE TABLE AuditLog(
+ 	AuditID int IDENTITY(1,1) NOT NULL,

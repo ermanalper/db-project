@@ -75,6 +75,7 @@ INSERT INTO DoctorSchedule (ScheduleID, WeekDay, StartTime, EndTime, SlotMinutes
 (6, 1, '13:00', '17:00', 30, '2026-01-01', '2026-12-31', 3, 3);
 
 -- 7 -> 8 -> 9 is a rescheduling chain; RegisteredByStaffID is NULL for online bookings
+SET IDENTITY_INSERT Appointment ON;
 INSERT INTO Appointment (AppointmentID, AppointmentStart, Status, BookedAt, Channel, CheckedInAt, CancelledAt, CancelReason, PatientID, ScheduleID, RegisteredByStaffID, RescheduledFromID) VALUES
 (1,  '2026-11-30T09:00:00', 'completed', '2026-11-20T10:15:00', 'online',    '2026-11-30T08:50:00', NULL, NULL, 1, 1, NULL, NULL),
 (2,  '2026-12-07T09:20:00', 'completed', '2026-12-01T11:30:00', 'phone',     '2026-12-07T09:10:00', NULL, NULL, 5, 1, 4, NULL),
@@ -86,13 +87,16 @@ INSERT INTO Appointment (AppointmentID, AppointmentStart, Status, BookedAt, Chan
 (8,  '2026-12-09T13:40:00', 'cancelled', '2026-12-01T09:30:00', 'phone',     NULL, '2026-12-08T15:00:00', 'rescheduled', 6, 2, 4, 7),
 (9,  '2027-01-06T14:00:00', 'scheduled', '2026-12-08T15:00:00', 'phone',     NULL, NULL, NULL, 6, 2, 4, 8),
 (10, '2026-12-15T10:00:00', 'cancelled', '2026-12-09T10:40:00', 'reception', NULL, '2026-12-14T17:25:00', 'patient_request', 3, 3, 4, NULL);
+SET IDENTITY_INSERT Appointment OFF;
 
+SET IDENTITY_INSERT Examination ON;
 INSERT INTO Examination (ExaminationID, StartedAt, Complaint, Findings, DoctorNotes, AppointmentID) VALUES
 (1, '2026-11-30T09:04:00', N'Headache and high blood pressure at home', N'Blood pressure 155/95, regular heart rhythm', N'Control in one month', 1),
 (2, '2026-12-07T09:25:00', N'Chest pain when climbing stairs', N'No murmur, blood pressure 140/85', N'Stress test may be needed', 2),
 (3, '2026-12-01T09:18:00', N'Fever, sore throat and stomach ache for two days', N'Temperature 38.4, red throat', NULL, 3),
 (4, '2026-12-04T10:33:00', N'Growing mole on the back', N'Irregular mole, 7 mm', N'Removed and sent to pathology', 4),
 (5, '2026-12-11T11:02:00', N'Painless lump on the neck and dry skin', N'Mobile cyst, 12 mm', NULL, 5);
+SET IDENTITY_INSERT Examination OFF;
 
 INSERT INTO ExaminationDiagnosis (DiagnosisCode, ExaminationID, IsPrimary) VALUES
 ('I10', 1, 1), ('E78.5', 1, 0), ('I20.9', 2, 1), ('E11.9', 2, 0), ('J06.9', 3, 1), ('D22.9', 4, 1), ('L72.0', 5, 1);
@@ -146,6 +150,7 @@ INSERT INTO DeviceMaintenance (MaintenanceType, ScheduledDate, DeviceID, Complet
 ('calibration', '2026-08-20', 4, '2026-08-20', N'Calibration with control serum'),
 ('preventive', '2026-12-14', 5, NULL, N'Rotor and motor check');
 
+SET IDENTITY_INSERT [Procedure] ON;
 INSERT INTO [Procedure] (ProcedureID, ScheduledStart, ScheduledEnd, Status, PerformedAt, Notes, ServiceID, ExaminationID, BranchID, RoomNo, DeviceID, PerformedByStaffID) VALUES
 (1, '2026-11-30T09:30:00', '2026-11-30T09:45:00', 'performed', '2026-11-30T09:32:00', N'Normal sinus rhythm', 9, 1, 1, '1-02', 1, 1),
 (2, '2026-12-07T10:00:00', '2026-12-07T10:15:00', 'performed', '2026-12-07T10:03:00', N'ST depression', 9, 2, 1, '1-02', 1, 1),
@@ -153,6 +158,7 @@ INSERT INTO [Procedure] (ProcedureID, ScheduledStart, ScheduledEnd, Status, Perf
 (4, '2026-12-04T14:00:00', '2026-12-04T14:45:00', 'performed', '2026-12-04T14:02:00', N'Mole removed, 3 stitches', 12, 4, 3, '1-02', 6, 3),
 (5, '2026-12-14T10:00:00', '2026-12-14T10:20:00', 'cancelled', NULL, NULL, 11, 5, 3, '2-01', 3, 3),
 (6, '2027-01-08T14:00:00', '2027-01-08T14:45:00', 'scheduled', NULL, NULL, 12, 5, 3, '1-02', 6, 3);
+SET IDENTITY_INSERT [Procedure] OFF;
 
 INSERT INTO LabRequest (ExaminationID, ServiceID, ResultValue, ResultAt) VALUES
 (1, 4, 95, '2026-11-30T15:10:00'),
@@ -182,12 +188,14 @@ INSERT INTO Coverage (CompanyID, ServiceID, CoveragePercent) VALUES
 (2, 2, 70), (2, 5, 60), (2, 10, 50),
 (3, 3, 50), (3, 12, 60);
 
+SET IDENTITY_INSERT Invoice ON;
 INSERT INTO Invoice (InvoiceID, IssuedAt, ClaimStatus, InsurerPaidAmount, ExaminationID, CompanyID, PreparedByStaffID) VALUES
 (1, '2026-11-30T10:30:00', 'paid', 1995.00, 1, 1, 4),
 (2, '2026-12-07T10:40:00', 'partially_paid', 1000.00, 2, 1, 4),
 (3, '2026-12-01T11:00:00', 'submitted', NULL, 3, 2, 4),
 (4, '2026-12-04T15:10:00', 'not_submitted', NULL, 4, 3, 4),
 (5, '2026-12-11T11:30:00', NULL, NULL, 5, NULL, 4); -- patient without insurance
+SET IDENTITY_INSERT Invoice OFF;
 
 -- PatientShare is computed, so it is not inserted
 INSERT INTO InvoiceLine (InvoiceID, ServiceID, Quantity, UnitPrice, InsurerShare) VALUES
@@ -244,12 +252,14 @@ INSERT INTO SupplierItem (SupplierID, ItemID, UnitPrice, LeadTimeDays) VALUES
 (1, 7, 5.20, 3), (2, 7, 4.80, 7),
 (3, 4, 24.00, 7), (2, 5, 0.28, 7), (5, 8, 82.00, 10);
 
+SET IDENTITY_INSERT PurchaseOrder ON;
 INSERT INTO PurchaseOrder (PurchaseOrderID, OrderDate, ExpectedDate, Status, SupplierID, DeliveryBranchID, PlacedByStaffID) VALUES
 (1, '2026-10-05', '2026-10-08', 'received', 1, 1, 6),
 (2, '2026-11-02', '2026-11-09', 'received', 3, 1, 6), -- delivered late
 (3, '2026-11-23', '2026-11-30', 'partially_received', 2, 2, 6),
 (4, '2026-12-14', '2026-12-21', 'sent', 2, 1, 6),
 (5, '2026-12-16', NULL, 'draft', 4, 3, 6);
+SET IDENTITY_INSERT PurchaseOrder OFF;
 
 INSERT INTO PurchaseOrderLine (PurchaseOrderID, ItemID, OrderedQty, UnitPrice, ReceivedQty, ReceivedAt) VALUES
 (1, 2, 300, 4.50, 300, '2026-10-08T11:00:00'),
@@ -259,12 +269,14 @@ INSERT INTO PurchaseOrderLine (PurchaseOrderID, ItemID, OrderedQty, UnitPrice, R
 (4, 7, 200, 4.80, NULL, NULL),
 (5, 1, 30, 125.00, NULL, NULL);
 
+SET IDENTITY_INSERT StockTransfer ON;
 INSERT INTO StockTransfer (TransferID, TransferDate, Status, FromBranchID, ToBranchID, InitiatedByStaffID) VALUES
 (1, '2026-10-20', 'received', 1, 2, 6),
 (2, '2026-11-05', 'received', 1, 2, 6),
 (3, '2026-11-18', 'cancelled', 2, 1, 6),
 (4, '2026-12-16', 'shipped', 1, 2, 6),
 (5, '2026-12-17', 'requested', 1, 2, 6);
+SET IDENTITY_INSERT StockTransfer OFF;
 
 INSERT INTO StockTransferItem (TransferID, ItemID, Quantity) VALUES
 (1, 2, 100), (1, 3, 50), (2, 3, 80), (3, 3, 40), (4, 2, 60), (5, 2, 50);
