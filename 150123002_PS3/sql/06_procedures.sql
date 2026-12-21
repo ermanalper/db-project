@@ -221,3 +221,60 @@ BEGIN
 	END CATCH;
 END
 GO
+ -- p9
+CREATE OR ALTER PROCEDURE dbo.sp_ReceivablesPerInsurer
+	@From date,
+	@To date,
+	@BranchID int = NULL -- NULL = all branches
+AS
+BEGIN
+	SET NOCOUNT ON;
+
+	-- one row per invoice first, so InsurerPaidAmount is not counted once per line
+	WITH InvoiceTotals AS (
+		SELECT i.InvoiceID, i.CompanyID, i.ClaimStatus,
+			   ISNULL(i.InsurerPaidAmount, 0) AS Paid,
+			   (SELECT SUM(l.InsurerShare) FROM dbo.InvoiceLine l WHERE l.InvoiceID = i.InvoiceID) AS Due
+		FROM dbo.Invoice i
+		JOIN dbo.Examination e ON e.ExaminationID = i.ExaminationID
+		JOIN dbo.Appointment a ON a.AppointmentID = e.AppointmentID
+		JOIN dbo.DoctorSchedule ds ON ds.ScheduleID = a.ScheduleID
+		WHERE i.CompanyID IS NOT NULL
+		  AND i.IssuedAt >= @From AND i.IssuedAt < DATEADD(day, 1, @To)
+		  AND (@BranchID IS NULL OR ds.BranchID = @BranchID)
+	)
+	SELECT c.CompanyID,
+		   c.Name AS Insurer,
+		   COUNT(*) AS Invoices,
+		   SUM(CASE WHEN t.ClaimStatus = 'not_submitted' THEN 1 ELSE 0 END) AS NotSubmitted,
+		   SUM(t.Due) AS InsurerShare,
+		   SUM(t.Paid) AS PaidByInsurer,
+		   SUM(t.Due - t.Paid) AS Receivable
+	FROM InvoiceTotals t
+	JOIN dbo.InsuranceCompany c ON c.CompanyID = t.CompanyID
+	GROUP BY c.CompanyID, c.Name
+	ORDER BY Receivable DESC;
+END
+GO
+
+-- p10
+CREATE OR ALTER PROCEDURE dbo.sp_MostExaminedDiagnosis
+	@From date,
+	@To date,
+	@BranchID int
+AS
+BEGIN
+	SELECT ed.DiagnosisCode, COUNT(ed.DiagnosisCode) AS DiagnosedCount
+	FROM ExaminationDiagnosis ed
+	JOIN Examination e ON e.ExaminationID = ed.ExaminationID
+	JOIN Appointment a on a.AppointmentID = e.AppointmentID
+	JOIN DoctorSchedule ds on ds.ScheduleID = a.ScheduleID
+	JOIN Staff s on s.StaffID = ds.StaffID
+	JOIN Branch b ON b.BranchID = s.BranchID
+	WHERE e.StartedAt >= @From AND e.StartedAt < DATEADD(day, 1, @To) AND
+		(@BranchID IS NULL OR ds.BranchID = @BranchID)
+	GROUP BY ed.DiagnosisCode
+	ORDER BY DiagnosedCount DESC
+
+END
+GO
