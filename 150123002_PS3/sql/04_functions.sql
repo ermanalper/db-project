@@ -18,7 +18,7 @@ RETURN
 		WHERE a.PatientID = @PatientID
 	)
 	SELECT ex.ExaminationID, ex.StartedAt AS RecordDate, 'examination' AS RecordType,
-		   ex.Complaint AS Title, ex.Findings AS Detail, NULL AS Flag
+		   		   ex.Complaint AS Title, ex.Findings AS Detail, CAST(NULL AS varchar(4)) AS Flag
 	FROM Exams ex
 
 	UNION ALL

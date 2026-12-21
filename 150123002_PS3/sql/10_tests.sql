@@ -36,8 +36,14 @@ PRINT '=== P1 sp_Example ===';
 GO
 
 /* ---------- Functions ---------- */
-PRINT '=== F1 fn_Example ===';
--- SELECT dbo.fn_Example(42) AS Result;
+/* ---------- F2: patient history with abnormal-result flag ---------- */
+PRINT '=== F2 fn_PatientHistory ===';
+-- full history of patient 1 (examination, diagnoses, prescriptions, labs, invoice)
+SELECT * FROM dbo.fn_PatientHistory(1) ORDER BY RecordDate, RecordType;
+-- only abnormal lab results (expected: cholesterol 232 -> HIGH)
+SELECT RecordDate, Title, Detail, Flag FROM dbo.fn_PatientHistory(1) WHERE Flag IS NOT NULL;
+-- patient with a LOW result (patient 3, hemoglobin 10.9)
+SELECT RecordDate, Title, Detail, Flag FROM dbo.fn_PatientHistory(3) WHERE RecordType = 'lab result';
 GO
 
 /* ---------- Indexes: STATISTICS IO before / after ---------- */
