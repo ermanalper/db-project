@@ -3,6 +3,7 @@
    The current database is already $(DbName) (set by 01_create_database.sql). Do not add USE statements. */
 
 -- T4
+GO
 
 CREATE OR ALTER TRIGGER tr_IncrementStockOnDelivery
 ON PurchaseOrderLine
@@ -31,3 +32,5 @@ BEGIN
 	FROM Staff s
 	JOIN deleted d on d.StaffID = s.StaffID
 END
+
+GO
