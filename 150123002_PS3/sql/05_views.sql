@@ -2,6 +2,47 @@
    V1-V6. Use CREATE OR ALTER VIEW (V4: WITH SCHEMABINDING). End every object with GO.
    The current database is already $(DbName) (set by 01_create_database.sql). Do not add USE statements. */
 
+--v3
+CREATE OR ALTER VIEW dbo.vw_MonthlyIncome
+AS
+	SELECT
+		CASE WHEN GROUPING(CONVERT(char(7), i.IssuedAt, 120)) = 1 THEN 'TOTAL'
+			 ELSE CONVERT(char(7), i.IssuedAt, 120) END AS [Month], -- e.g. 2026-11
+		CASE WHEN GROUPING(b.Name) = 1 THEN N'All branches' ELSE b.Name END AS Branch,
+		CASE WHEN GROUPING(st.Specialty) = 1 THEN N'All specialties' ELSE st.Specialty END AS Specialty,
+		COUNT(DISTINCT i.InvoiceID) AS Invoices,
+		SUM(l.Quantity * l.UnitPrice) AS Revenue,
+		SUM(l.InsurerShare) AS InsurerPart,
+		SUM(l.PatientShare) AS PatientPart
+	FROM Invoice i
+	JOIN InvoiceLine l ON l.InvoiceID = i.InvoiceID
+	JOIN Examination e ON e.ExaminationID = i.ExaminationID
+	JOIN Appointment a ON a.AppointmentID = e.AppointmentID
+	JOIN DoctorSchedule ds ON ds.ScheduleID = a.ScheduleID
+	JOIN Branch b ON b.BranchID = ds.BranchID
+	JOIN Staff st ON st.StaffID = ds.StaffID
+	GROUP BY ROLLUP (CONVERT(char(7), i.IssuedAt, 120), b.Name, st.Specialty)
+	HAVING SUM(l.Quantity * l.UnitPrice) > 0
+GO
+
+-- v4 
+CREATE OR ALTER VIEW dbo.vw_InvoiceTotals
+WITH SCHEMABINDING
+AS
+	SELECT
+		l.InvoiceID,
+		COUNT_BIG(*) AS LineCount, -- required in an indexed view with GROUP BY
+		SUM(l.Quantity * l.UnitPrice) AS Total,
+		SUM(l.InsurerShare) AS InsurerTotal,
+		SUM(l.PatientShare) AS PatientTotal
+	FROM dbo.InvoiceLine l
+	JOIN dbo.Invoice i ON i.InvoiceID = l.InvoiceID
+	GROUP BY l.InvoiceID
+GO
+
+CREATE UNIQUE CLUSTERED INDEX UX_vw_InvoiceTotals
+ON dbo.vw_InvoiceTotals (InvoiceID);
+GO
 
 -- v6
   CREATE OR ALTER VIEW dbo.vw_PatientsWoIdNo
@@ -85,3 +126,4 @@ AS
 	LEFT JOIN Appointment a ON a.ScheduleID = ds.ScheduleID
 	GROUP BY b.BranchID, b.Name
 GO
+
