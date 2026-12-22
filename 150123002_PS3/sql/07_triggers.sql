@@ -34,3 +34,30 @@ BEGIN
 END
 
 GO
+
+
+-- T1: audit of Appointment changes (old/new row as JSON)
+CREATE OR ALTER TRIGGER dbo.tr_Appointment_Audit
+ON dbo.Appointment
+AFTER UPDATE, DELETE
+AS
+BEGIN
+	SET NOCOUNT ON;
+	IF NOT EXISTS (SELECT 1 FROM deleted) RETURN;   -- statement touched no rows
+
+	INSERT INTO dbo.AuditLog (TableName, RecordID, Operation, OldValue, NewValue)
+	SELECT
+		'Appointment',
+		CAST(d.AppointmentID AS varchar(50)),
+		CASE WHEN i.AppointmentID IS NULL THEN 'DELETE' ELSE 'UPDATE' END,
+		(SELECT d.AppointmentStart, d.Status, d.Channel, d.CheckedInAt, d.CancelledAt,
+				d.CancelReason, d.PatientID, d.ScheduleID, d.RescheduledFromID
+		 FOR JSON PATH, WITHOUT_ARRAY_WRAPPER, INCLUDE_NULL_VALUES),
+		CASE WHEN i.AppointmentID IS NULL THEN NULL
+			 ELSE (SELECT i.AppointmentStart, i.Status, i.Channel, i.CheckedInAt, i.CancelledAt,
+						  i.CancelReason, i.PatientID, i.ScheduleID, i.RescheduledFromID
+				   FOR JSON PATH, WITHOUT_ARRAY_WRAPPER, INCLUDE_NULL_VALUES) END
+	FROM deleted d
+	LEFT JOIN inserted i ON i.AppointmentID = d.AppointmentID;
+END;
+GO

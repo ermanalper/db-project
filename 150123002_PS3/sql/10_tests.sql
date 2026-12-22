@@ -13,10 +13,15 @@ PRINT '=== V1 vw_Example ===';
 GO
 
 /* ---------- Triggers: before -> multi-row statement -> after (+ violation) ---------- */
-PRINT '=== T1 trg_Example_Audit ===';
--- SELECT COUNT(*) AS AuditRowsBefore FROM dbo.AuditLog;
--- UPDATE dbo.Example SET Price = Price * 1.10 WHERE CategoryID = 3;   -- several rows
--- SELECT TOP (10) * FROM dbo.AuditLog ORDER BY AuditID DESC;
+PRINT '=== T1 tr_Appointment_Audit ===';
+BEGIN TRAN;   -- rolled back at the end so later tests see the original data
+	DECLARE @LastAudit int = ISNULL((SELECT MAX(AuditID) FROM dbo.AuditLog), 0);
+	SELECT AppointmentID, Status, Channel FROM dbo.Appointment WHERE AppointmentID IN (6, 9);   -- before
+	UPDATE dbo.Appointment SET Channel = 'reception' WHERE AppointmentID IN (6, 9);              -- 2 rows in one statement
+	DELETE FROM dbo.Appointment WHERE AppointmentID = 9;                                         -- 1 delete
+	SELECT AuditID, RecordID, Operation, OldValue, NewValue                                      -- after: 3 audit rows
+	FROM dbo.AuditLog WHERE AuditID > @LastAudit ORDER BY AuditID;
+ROLLBACK;
 GO
 PRINT '=== T2 trg_Example_Rule ===';
 -- BEGIN TRY
