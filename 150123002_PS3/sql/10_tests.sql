@@ -37,7 +37,9 @@ HAVING COUNT(*) = (SELECT COUNT(*) FROM dbo.LabTest lt JOIN dbo.[Service] s
 				   ON s.ServiceID = lt.ServiceID AND s.IsActive = 1);
 -- the view follows the data: Marmara gets the 4 missing tests, SGK drops one test to 0 %
 BEGIN TRAN;
-	INSERT INTO dbo.Coverage (CompanyID, ServiceID, CoveragePercent) VALUES (2, 4, 50), (2, 6, 50), (2, 7, 50), (2, 8, 50);
+	INSERT INTO dbo.Coverage (CompanyID, ServiceID, CoveragePercent)
+	SELECT 2, lt.ServiceID, 50 FROM dbo.LabTest lt
+	WHERE NOT EXISTS (SELECT 1 FROM dbo.Coverage c WHERE c.CompanyID = 2 AND c.ServiceID = lt.ServiceID);
 	UPDATE dbo.Coverage SET CoveragePercent = 0 WHERE CompanyID = 1 AND ServiceID = 8;
 	SELECT CompanyID, Name, LabTestsCovered FROM dbo.vw_InsurersCoveringAllLabTests;   -- Marmara only
 ROLLBACK;
@@ -204,7 +206,7 @@ GO
 
 
 PRINT '=== P11 sp_SupplierPerformance ===';
--- all orders: draft order 5 (supplier 4) is ignored, supplier 5 has no orders
+-- all orders: draft and cancelled orders are ignored
 EXEC dbo.sp_SupplierPerformance;
 -- November orders only
 EXEC dbo.sp_SupplierPerformance @FromDate = '2026-11-01', @ToDate = '2026-11-30';
