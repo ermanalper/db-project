@@ -255,15 +255,44 @@ SELECT RecordDate, Title, Detail, Flag FROM dbo.fn_PatientHistory(3) WHERE Recor
 GO
 
 /* ---------- Indexes: STATISTICS IO before / after ---------- */
-PRINT '=== I2 IX_Example_Covering ===';
--- ALTER INDEX IX_Example_Covering ON dbo.Example DISABLE;
--- SET STATISTICS IO ON;
--- SELECT ... benchmark query ...;      -- before
--- SET STATISTICS IO OFF;
--- ALTER INDEX IX_Example_Covering ON dbo.Example REBUILD;
--- SET STATISTICS IO ON;
--- SELECT ... same benchmark query ...; -- after
--- SET STATISTICS IO OFF;
+PRINT '=== I1 IX_Appointment_ScheduleID_Start ===';
+-- booked slots of schedule 1 on 2026-12-07; I2 is also off so that it cannot replace I1
+ALTER INDEX IX_Appointment_ScheduleID_Start ON dbo.Appointment DISABLE;
+ALTER INDEX IX_Appointment_Start_Covering ON dbo.Appointment DISABLE;
+SET STATISTICS IO ON;
+SELECT AppointmentID, AppointmentStart FROM dbo.Appointment
+WHERE ScheduleID = 1 AND AppointmentStart >= '2026-12-07' AND AppointmentStart < '2026-12-08';   -- before
+SET STATISTICS IO OFF;
+ALTER INDEX IX_Appointment_ScheduleID_Start ON dbo.Appointment REBUILD;
+ALTER INDEX IX_Appointment_Start_Covering ON dbo.Appointment REBUILD;
+SET STATISTICS IO ON;
+SELECT AppointmentID, AppointmentStart FROM dbo.Appointment
+WHERE ScheduleID = 1 AND AppointmentStart >= '2026-12-07' AND AppointmentStart < '2026-12-08';   -- after
+SET STATISTICS IO OFF;
+GO
+PRINT '=== I2 IX_Appointment_Start_Covering ===';
+-- December appointments with status, patient and schedule (all columns come from the index)
+ALTER INDEX IX_Appointment_Start_Covering ON dbo.Appointment DISABLE;
+SET STATISTICS IO ON;
+SELECT AppointmentStart, Status, PatientID, ScheduleID FROM dbo.Appointment
+WHERE AppointmentStart >= '2026-12-01' AND AppointmentStart < '2026-12-08';   -- before
+SET STATISTICS IO OFF;
+ALTER INDEX IX_Appointment_Start_Covering ON dbo.Appointment REBUILD;
+SET STATISTICS IO ON;
+SELECT AppointmentStart, Status, PatientID, ScheduleID FROM dbo.Appointment
+WHERE AppointmentStart >= '2026-12-01' AND AppointmentStart < '2026-12-08';   -- after
+SET STATISTICS IO OFF;
+GO
+PRINT '=== I4 IX_InvoicePayment_InvoiceID ===';
+-- what T3 computes for an invoice on every payment insert
+ALTER INDEX IX_InvoicePayment_InvoiceID ON dbo.InvoicePayment DISABLE;
+SET STATISTICS IO ON;
+SELECT SUM(Amount) AS Paid FROM dbo.InvoicePayment WHERE InvoiceID = 2;   -- before
+SET STATISTICS IO OFF;
+ALTER INDEX IX_InvoicePayment_InvoiceID ON dbo.InvoicePayment REBUILD;
+SET STATISTICS IO ON;
+SELECT SUM(Amount) AS Paid FROM dbo.InvoicePayment WHERE InvoiceID = 2;   -- after
+SET STATISTICS IO OFF;
 GO
 
 /* ---------- Security: one allowed + one denied action per role ---------- */

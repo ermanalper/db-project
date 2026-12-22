@@ -14,3 +14,21 @@ CREATE INDEX IX_Appointment_PatientID
 ON dbo.Appointment (PatientID);
 
 GO
+
+
+-- I1: composite, booked slots of a schedule (F3 / P1 / P2) and doctor joins (P8)
+CREATE INDEX IX_Appointment_ScheduleID_Start
+ON dbo.Appointment (ScheduleID, AppointmentStart);
+GO
+
+-- I2: covering, date-range reports and the no-show batch (P6, P7, V8)
+CREATE INDEX IX_Appointment_Start_Covering
+ON dbo.Appointment (AppointmentStart)
+INCLUDE (Status, PatientID, ScheduleID);
+GO
+
+-- I4: foreign key used in joins; T3 sums the payments of an invoice on every insert (V1 too)
+CREATE INDEX IX_InvoicePayment_InvoiceID
+ON dbo.InvoicePayment (InvoiceID)
+INCLUDE (Amount);
+GO
