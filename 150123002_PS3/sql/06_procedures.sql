@@ -450,3 +450,111 @@ BEGIN
 		@TotalRows OUTPUT;
 END;
 GO
+
+
+-- P8: doctor utilization (booked / available slots) and waiting times
+CREATE OR ALTER PROCEDURE dbo.sp_DoctorUtilization
+	@FromDate date,
+	@ToDate date,
+	@BranchID int = NULL
+AS
+BEGIN
+	SET NOCOUNT ON;
+	IF @FromDate IS NULL OR @ToDate IS NULL OR @FromDate > @ToDate
+		THROW 50080, 'P8: give a valid date range (@FromDate <= @ToDate).', 1;
+	IF DATEDIFF(day, @FromDate, @ToDate) > 365
+		THROW 50081, 'P8: the date range cannot be longer than one year.', 1;
+
+	WITH Days AS (                       -- one row per day in the range
+		SELECT @FromDate AS D
+		UNION ALL
+		SELECT DATEADD(day, 1, D) FROM Days WHERE D < @ToDate
+	),
+	Capacity AS (                        -- available slots per doctor
+		SELECT ds.StaffID,
+			   SUM(DATEDIFF(minute, ds.StartTime, ds.EndTime) / ds.SlotMinutes) AS Slots
+		FROM dbo.DoctorSchedule ds
+		JOIN Days d
+		  ON DATEDIFF(day, '19000101', d.D) % 7 + 1 = ds.WeekDay   -- 1 = Monday, any DATEFIRST
+		 AND d.D >= ds.ValidFrom
+		 AND (ds.ValidTo IS NULL OR d.D <= ds.ValidTo)
+		WHERE @BranchID IS NULL OR ds.BranchID = @BranchID
+		GROUP BY ds.StaffID
+	),
+	Booked AS (                          -- appointments per doctor (cancelled ones free the slot)
+		SELECT ds.StaffID,
+			   COUNT(*) AS Booked,
+			   SUM(CASE WHEN a.Status = 'completed' THEN 1 ELSE 0 END) AS Completed,
+			   SUM(CASE WHEN a.Status = 'no_show'   THEN 1 ELSE 0 END) AS NoShows,
+			   AVG(CAST(a.WaitingDays AS decimal(10,2))) AS AvgLeadDays,
+			   AVG(CAST(DATEDIFF(minute, a.CheckedInAt, e.StartedAt) AS decimal(10,2))) AS AvgWaitMinutes
+		FROM dbo.Appointment a
+		JOIN dbo.DoctorSchedule ds ON ds.ScheduleID = a.ScheduleID
+		LEFT JOIN dbo.Examination e ON e.AppointmentID = a.AppointmentID
+		WHERE a.Status <> 'cancelled'
+		  AND a.AppointmentStart >= @FromDate
+		  AND a.AppointmentStart < DATEADD(day, 1, @ToDate)
+		  AND (@BranchID IS NULL OR ds.BranchID = @BranchID)
+		GROUP BY ds.StaffID
+	)
+	SELECT s.StaffID,
+		   s.Title + N' ' + s.FirstName + N' ' + s.LastName AS Doctor,
+		   s.Specialty,
+		   c.Slots AS AvailableSlots,
+		   ISNULL(b.Booked, 0) AS Booked,
+		   ISNULL(b.Completed, 0) AS Completed,
+		   ISNULL(b.NoShows, 0) AS NoShows,
+		   CAST(100.0 * ISNULL(b.Booked, 0) / NULLIF(c.Slots, 0) AS decimal(5,1)) AS UtilizationPct,
+		   CAST(b.AvgLeadDays AS decimal(6,1)) AS AvgLeadDays,
+		   CAST(b.AvgWaitMinutes AS decimal(6,1)) AS AvgWaitMinutes
+	FROM Capacity c
+	JOIN dbo.Staff s ON s.StaffID = c.StaffID
+	LEFT JOIN Booked b ON b.StaffID = c.StaffID
+	ORDER BY UtilizationPct DESC, s.StaffID
+	OPTION (MAXRECURSION 366);
+END;
+GO
+
+
+-- P11: supplier performance (fill rate, on-time rate, delivery time) with ranking
+CREATE OR ALTER PROCEDURE dbo.sp_SupplierPerformance
+	@FromDate date = NULL,   -- filter on OrderDate; NULL = no limit
+	@ToDate date = NULL
+AS
+BEGIN
+	SET NOCOUNT ON;
+	IF @FromDate > @ToDate
+		THROW 50110, 'P11: @FromDate cannot be after @ToDate.', 1;
+
+	WITH Lines AS (              -- one row per order line that was really sent
+		SELECT po.SupplierID, po.PurchaseOrderID, po.OrderDate, po.ExpectedDate,
+			   l.OrderedQty, l.UnitPrice, ISNULL(l.ReceivedQty, 0) AS ReceivedQty, l.ReceivedAt
+		FROM dbo.PurchaseOrder po
+		JOIN dbo.PurchaseOrderLine l ON l.PurchaseOrderID = po.PurchaseOrderID
+		WHERE po.Status NOT IN ('draft', 'cancelled')
+		  AND (@FromDate IS NULL OR po.OrderDate >= @FromDate)
+		  AND (@ToDate   IS NULL OR po.OrderDate <= @ToDate)
+	),
+	PerSupplier AS (
+		SELECT SupplierID,
+			   COUNT(DISTINCT PurchaseOrderID) AS Orders,
+			   	CAST(SUM(OrderedQty * UnitPrice)  AS decimal(12,2)) AS OrderedValue,
+			   CAST(SUM(ReceivedQty * UnitPrice) AS decimal(12,2)) AS ReceivedValue,
+			   CAST(100.0 * SUM(ReceivedQty) / SUM(OrderedQty) AS decimal(5,1)) AS FillRatePct,
+			   CAST(100.0 * SUM(CASE WHEN CAST(ReceivedAt AS date) <= ExpectedDate THEN 1 ELSE 0 END)
+					/ NULLIF(COUNT(ReceivedAt), 0) AS decimal(5,1)) AS OnTimePct,   -- only delivered lines
+			   CAST(AVG(CAST(DATEDIFF(day, OrderDate, ReceivedAt) AS decimal(10,2))) AS decimal(6,1)) AS AvgDeliveryDays
+		FROM Lines
+		GROUP BY SupplierID
+	)
+	SELECT s.SupplierID, s.Name,
+		   ISNULL(p.Orders, 0) AS Orders,
+		   p.OrderedValue, p.ReceivedValue, p.FillRatePct, p.OnTimePct, p.AvgDeliveryDays,
+		   CASE WHEN p.SupplierID IS NULL THEN NULL
+				ELSE RANK() OVER (ORDER BY CASE WHEN p.SupplierID IS NULL THEN 1 ELSE 0 END,
+										   p.OnTimePct DESC, p.FillRatePct DESC) END AS PerformanceRank
+	FROM dbo.Supplier s
+	LEFT JOIN PerSupplier p ON p.SupplierID = s.SupplierID
+	ORDER BY CASE WHEN p.SupplierID IS NULL THEN 1 ELSE 0 END, PerformanceRank, s.SupplierID;
+END;
+GO

@@ -155,6 +155,33 @@ BEGIN TRY EXEC dbo.sp_SearchAppointments @SortBy = 'AppointmentID; DROP TABLE db
 BEGIN CATCH PRINT 'EXPECTED ERROR: ' + ERROR_MESSAGE(); END CATCH
 GO
 
+
+PRINT '=== P8 sp_DoctorUtilization ===';
+-- two weeks of test data, all branches
+EXEC dbo.sp_DoctorUtilization @FromDate = '2026-11-30', @ToDate = '2026-12-13';
+-- same range, one branch only
+EXEC dbo.sp_DoctorUtilization @FromDate = '2026-11-30', @ToDate = '2026-12-13', @BranchID = 1;
+-- weekday check: 2026-11-30 must be 1 (Monday) whatever DATEFIRST is
+SET DATEFIRST 7;
+SELECT DATEDIFF(day, '19000101', CAST('2026-11-30' AS date)) % 7 + 1 AS Monday_Expect1,
+	   DATEPART(weekday, CAST('2026-11-30' AS date)) AS DatepartGives2;
+SET DATEFIRST 1;
+-- error: reversed range
+BEGIN TRY EXEC dbo.sp_DoctorUtilization @FromDate = '2026-12-31', @ToDate = '2026-12-01'; END TRY
+BEGIN CATCH PRINT 'EXPECTED ERROR: ' + ERROR_MESSAGE(); END CATCH
+GO
+
+
+PRINT '=== P11 sp_SupplierPerformance ===';
+-- all orders: draft order 5 (supplier 4) is ignored, supplier 5 has no orders
+EXEC dbo.sp_SupplierPerformance;
+-- November orders only
+EXEC dbo.sp_SupplierPerformance @FromDate = '2026-11-01', @ToDate = '2026-11-30';
+-- error: reversed range
+BEGIN TRY EXEC dbo.sp_SupplierPerformance @FromDate = '2026-12-31', @ToDate = '2026-01-01'; END TRY
+BEGIN CATCH PRINT 'EXPECTED ERROR: ' + ERROR_MESSAGE(); END CATCH
+GO
+
 /* ---------- Functions ---------- */
 
 /* ---------- F1: age in full years ---------- */
