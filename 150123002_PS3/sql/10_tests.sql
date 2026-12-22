@@ -23,11 +23,46 @@ BEGIN TRAN;   -- rolled back at the end so later tests see the original data
 	FROM dbo.AuditLog WHERE AuditID > @LastAudit ORDER BY AuditID;
 ROLLBACK;
 GO
-PRINT '=== T2 trg_Example_Rule ===';
--- BEGIN TRY
---     INSERT INTO dbo.Example (...) VALUES (...), (...);   -- violates BR-07
--- END TRY
--- BEGIN CATCH PRINT 'EXPECTED ERROR: ' + ERROR_MESSAGE(); END CATCH
+PRINT '=== T2 tr_Examination_RequiresCheckIn ===';
+-- violation: one statement, two rows (appt 9 not checked in, appt 6 no_show) -> whole statement rejected
+BEGIN TRY
+	INSERT INTO dbo.Examination (StartedAt, Complaint, AppointmentID) VALUES
+	('2027-01-06T14:05:00', N'Control visit', 9),
+	('2026-12-10T10:05:00', N'Back pain', 6);
+END TRY
+BEGIN CATCH PRINT 'EXPECTED ERROR: ' + ERROR_MESSAGE(); END CATCH
+SELECT COUNT(*) AS ExamsForAppt6And9_Expect0 FROM dbo.Examination WHERE AppointmentID IN (6, 9);
+GO
+-- valid case: check in appointment 9 first, then the examination is accepted
+BEGIN TRAN;
+	UPDATE dbo.Appointment SET CheckedInAt = '2027-01-06T13:55:00' WHERE AppointmentID = 9;
+	INSERT INTO dbo.Examination (StartedAt, Complaint, AppointmentID)
+	VALUES ('2027-01-06T14:05:00', N'Control visit', 9);
+	SELECT ExaminationID, StartedAt, AppointmentID FROM dbo.Examination WHERE AppointmentID = 9;  -- 1 row
+ROLLBACK;
+GO
+
+PRINT '=== T3 tr_InvoicePayment_NotAbovePatientShare ===';
+-- before: invoice 2 -> patient share 453.00, paid 253.00, 200.00 left
+SELECT (SELECT SUM(PatientShare) FROM dbo.InvoiceLine    WHERE InvoiceID = 2) AS PatientShare,
+       (SELECT SUM(Amount)       FROM dbo.InvoicePayment WHERE InvoiceID = 2) AS Paid;
+-- violation: each payment fits alone, but together 250 > 200 -> whole statement rejected
+BEGIN TRY
+	INSERT INTO dbo.InvoicePayment (PaidAt, InvoiceID, Amount, Method) VALUES
+	('2026-12-20T10:00:00', 2, 150.00, 'card'),
+	('2026-12-20T10:01:00', 2, 100.00, 'cash');
+END TRY
+BEGIN CATCH PRINT 'EXPECTED ERROR: ' + ERROR_MESSAGE(); END CATCH
+SELECT COUNT(*) AS NewPayments_Expect0 FROM dbo.InvoicePayment WHERE InvoiceID = 2 AND PaidAt >= '2026-12-20';
+GO
+-- valid: exactly the remaining 200.00 in two rows
+BEGIN TRAN;
+	INSERT INTO dbo.InvoicePayment (PaidAt, InvoiceID, Amount, Method) VALUES
+	('2026-12-20T10:00:00', 2, 150.00, 'card'),
+	('2026-12-20T10:01:00', 2, 50.00, 'cash');
+	SELECT (SELECT SUM(PatientShare) FROM dbo.InvoiceLine    WHERE InvoiceID = 2) AS PatientShare,
+	       (SELECT SUM(Amount)       FROM dbo.InvoicePayment WHERE InvoiceID = 2) AS Paid_Expect453;
+ROLLBACK;
 GO
 
 /* ---------- Procedures: before -> EXEC -> after; failing call shows rollback ---------- */
