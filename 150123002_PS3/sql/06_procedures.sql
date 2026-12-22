@@ -279,3 +279,110 @@ BEGIN
 
 END
 GO
+
+
+-- P5: complete a stock transfer between branches (all or nothing)
+CREATE OR ALTER PROCEDURE dbo.sp_CompleteStockTransfer
+	@TransferID int
+AS
+BEGIN
+	SET NOCOUNT ON;
+	SET XACT_ABORT ON;
+	SET TRANSACTION ISOLATION LEVEL SERIALIZABLE;   -- only for this procedure
+	BEGIN TRY
+		BEGIN TRAN;
+
+		DECLARE @From int, @To int, @Status varchar(20);
+		SELECT @From = FromBranchID, @To = ToBranchID, @Status = Status
+		FROM dbo.StockTransfer WITH (UPDLOCK)        -- a second caller waits here
+		WHERE TransferID = @TransferID;
+
+		IF @Status IS NULL
+			THROW 50050, 'P5: transfer not found.', 1;
+		IF @Status <> 'requested'
+			THROW 50051, 'P5: only a requested transfer can be completed.', 1;
+		IF NOT EXISTS (SELECT 1 FROM dbo.StockTransferItem WHERE TransferID = @TransferID)
+			THROW 50052, 'P5: the transfer has no items.', 1;
+
+		-- every item must be available in the source branch
+		IF EXISTS (
+			SELECT 1
+			FROM dbo.StockTransferItem ti
+			LEFT JOIN dbo.BranchStock bs WITH (UPDLOCK)
+				ON bs.BranchID = @From AND bs.ItemID = ti.ItemID
+			WHERE ti.TransferID = @TransferID
+			  AND ISNULL(bs.QuantityOnHand, 0) < ti.Quantity
+		)
+			THROW 50053, 'P5: not enough stock in the source branch.', 1;
+
+		-- 1) take from the source branch
+		UPDATE bs SET QuantityOnHand = bs.QuantityOnHand - ti.Quantity
+		FROM dbo.BranchStock bs
+		JOIN dbo.StockTransferItem ti ON ti.ItemID = bs.ItemID
+		WHERE ti.TransferID = @TransferID AND bs.BranchID = @From;
+
+		-- 2) add to items the target branch already has
+		UPDATE bs SET QuantityOnHand = bs.QuantityOnHand + ti.Quantity
+		FROM dbo.BranchStock bs
+		JOIN dbo.StockTransferItem ti ON ti.ItemID = bs.ItemID
+		WHERE ti.TransferID = @TransferID AND bs.BranchID = @To;
+
+		-- 3) create rows for items the target branch does not have yet
+		INSERT INTO dbo.BranchStock (BranchID, ItemID, QuantityOnHand, CriticalLevel)
+		SELECT @To, ti.ItemID, ti.Quantity, 0
+		FROM dbo.StockTransferItem ti
+		WHERE ti.TransferID = @TransferID
+		  AND NOT EXISTS (SELECT 1 FROM dbo.BranchStock bs
+						  WHERE bs.BranchID = @To AND bs.ItemID = ti.ItemID);
+
+		UPDATE dbo.StockTransfer SET Status = 'received' WHERE TransferID = @TransferID;
+
+		COMMIT;
+		RETURN 0;
+	END TRY
+	BEGIN CATCH
+		IF @@TRANCOUNT > 0 ROLLBACK;
+		THROW;
+	END CATCH
+END;
+GO
+
+
+-- P6: mark past, not-checked-in appointments as no_show (batch, set-based)
+CREATE OR ALTER PROCEDURE dbo.sp_MarkNoShows
+	@AsOf datetime2 = NULL,          -- default: now
+	@GraceMinutes int = 30,          -- a patient this late is not yet a no-show
+	@MarkedCount int = NULL OUTPUT
+AS
+BEGIN
+	SET NOCOUNT ON;
+	SET XACT_ABORT ON;
+	IF @GraceMinutes < 0
+		THROW 50060, 'P6: grace period cannot be negative.', 1;
+	SET @AsOf = ISNULL(@AsOf, SYSDATETIME());
+
+	-- Appointment has a trigger (T1), so OUTPUT must go INTO a table
+	DECLARE @Marked TABLE (AppointmentID int, PatientID int, AppointmentStart datetime2);
+
+	BEGIN TRY
+		BEGIN TRAN;
+		UPDATE dbo.Appointment
+		SET Status = 'no_show'
+		OUTPUT inserted.AppointmentID, inserted.PatientID, inserted.AppointmentStart
+			INTO @Marked
+		WHERE Status = 'scheduled'
+		  AND CheckedInAt IS NULL
+		  AND AppointmentStart < DATEADD(minute, -@GraceMinutes, @AsOf);
+
+		SET @MarkedCount = (SELECT COUNT(*) FROM @Marked);
+		COMMIT;
+
+		SELECT AppointmentID, PatientID, AppointmentStart FROM @Marked ORDER BY AppointmentStart;
+		RETURN 0;
+	END TRY
+	BEGIN CATCH
+		IF @@TRANCOUNT > 0 ROLLBACK;
+		THROW;
+	END CATCH
+END;
+GO

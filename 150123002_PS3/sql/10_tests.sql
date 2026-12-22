@@ -75,6 +75,66 @@ PRINT '=== P1 sp_Example ===';
 -- SELECT ... ;                                   -- unchanged = rolled back
 GO
 
+
+PRINT '=== P5 sp_CompleteStockTransfer ===';
+-- valid: branch 1 -> 2, item 2 (branch 2 has it: UPDATE) and item 7 (branch 2 lacks it: INSERT)
+BEGIN TRAN;   -- rolled back so later tests see the original stock
+	INSERT INTO dbo.StockTransfer (TransferDate, Status, FromBranchID, ToBranchID, InitiatedByStaffID)
+	VALUES ('2026-12-22', 'requested', 1, 2, 6);
+	DECLARE @T int = SCOPE_IDENTITY();
+	INSERT INTO dbo.StockTransferItem (TransferID, ItemID, Quantity) VALUES (@T, 2, 50), (@T, 7, 5);
+	SELECT BranchID, ItemID, QuantityOnHand FROM dbo.BranchStock
+	WHERE BranchID IN (1, 2) AND ItemID IN (2, 7) ORDER BY ItemID, BranchID;          -- before: 500/80, 15/-
+	EXEC dbo.sp_CompleteStockTransfer @TransferID = @T;
+	SELECT BranchID, ItemID, QuantityOnHand FROM dbo.BranchStock
+	WHERE BranchID IN (1, 2) AND ItemID IN (2, 7) ORDER BY ItemID, BranchID;          -- after: 450/130, 10/5
+	SELECT TransferID, Status FROM dbo.StockTransfer WHERE TransferID = @T;          -- received
+ROLLBACK;
+GO
+-- error: transfer 1 is already received
+BEGIN TRY EXEC dbo.sp_CompleteStockTransfer @TransferID = 1; END TRY
+BEGIN CATCH PRINT 'EXPECTED ERROR: ' + ERROR_MESSAGE(); END CATCH
+GO
+-- error: item 7 has only 15 in branch 1 -> nothing moves, not even item 2
+INSERT INTO dbo.StockTransfer (TransferDate, Status, FromBranchID, ToBranchID, InitiatedByStaffID)
+VALUES ('2026-12-22', 'requested', 1, 2, 6);
+DECLARE @T int = SCOPE_IDENTITY();
+INSERT INTO dbo.StockTransferItem (TransferID, ItemID, Quantity) VALUES (@T, 2, 10), (@T, 7, 100);
+BEGIN TRY EXEC dbo.sp_CompleteStockTransfer @TransferID = @T; END TRY
+BEGIN CATCH PRINT 'EXPECTED ERROR: ' + ERROR_MESSAGE(); END CATCH
+SELECT BranchID, ItemID, QuantityOnHand FROM dbo.BranchStock
+WHERE BranchID IN (1, 2) AND ItemID IN (2, 7) ORDER BY ItemID, BranchID;              -- unchanged: 500/80, 15
+SELECT TransferID, Status FROM dbo.StockTransfer WHERE TransferID = @T;              -- still requested
+DELETE FROM dbo.StockTransfer WHERE TransferID = @T;                                 -- clean up (items cascade)
+GO
+
+
+PRINT '=== P6 sp_MarkNoShows ===';
+BEGIN TRAN;   -- rolled back so later tests see the original data
+	DECLARE @LastAudit int = ISNULL((SELECT MAX(AuditID) FROM dbo.AuditLog), 0);
+	-- three appointments today, check time is 12:00 with 30 min grace
+	INSERT INTO dbo.Appointment (AppointmentStart, Status, BookedAt, Channel, CheckedInAt, PatientID, ScheduleID) VALUES
+	('2026-12-22T09:00:00', 'scheduled', '2026-12-15T10:00:00', 'online', NULL,                  1, 1),  -- missed  -> no_show
+	('2026-12-22T09:30:00', 'scheduled', '2026-12-15T10:00:00', 'online', '2026-12-22T09:20:00', 1, 1),  -- came    -> stays
+	('2026-12-22T11:45:00', 'scheduled', '2026-12-15T10:00:00', 'online', NULL,                  1, 1);  -- in grace-> stays
+	DECLARE @Count int;
+	EXEC dbo.sp_MarkNoShows @AsOf = '2026-12-22T12:00:00', @GraceMinutes = 30, @MarkedCount = @Count OUTPUT;
+	SELECT @Count AS Marked_Expect1;
+	SELECT AppointmentID, AppointmentStart, Status, CheckedInAt FROM dbo.Appointment
+	WHERE AppointmentStart >= '2026-12-22' AND AppointmentStart < '2026-12-23' ORDER BY AppointmentStart;
+	-- T1 wrote the change to the audit log
+	SELECT RecordID, Operation, JSON_VALUE(OldValue, '$.Status') AS OldStatus, JSON_VALUE(NewValue, '$.Status') AS NewStatus
+	FROM dbo.AuditLog WHERE AuditID > @LastAudit;
+	-- running it again marks nothing (idempotent)
+	EXEC dbo.sp_MarkNoShows @AsOf = '2026-12-22T12:00:00', @MarkedCount = @Count OUTPUT;
+	SELECT @Count AS SecondRun_Expect0;
+ROLLBACK;
+GO
+-- error: negative grace period
+BEGIN TRY EXEC dbo.sp_MarkNoShows @GraceMinutes = -5; END TRY
+BEGIN CATCH PRINT 'EXPECTED ERROR: ' + ERROR_MESSAGE(); END CATCH
+GO
+
 /* ---------- Functions ---------- */
 
 /* ---------- F1: age in full years ---------- */
