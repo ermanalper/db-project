@@ -182,6 +182,15 @@ BEGIN TRY EXEC dbo.sp_SupplierPerformance @FromDate = '2026-12-31', @ToDate = '2
 BEGIN CATCH PRINT 'EXPECTED ERROR: ' + ERROR_MESSAGE(); END CATCH
 GO
 
+
+PRINT '=== P12 sp_DeviceAndProcedureReport ===';
+-- 21 days; device 5 is under maintenance since 2026-12-14 (not finished) -> 7 down days
+EXEC dbo.sp_DeviceAndProcedureReport @FromDate = '2026-11-30', @ToDate = '2026-12-20';
+-- error: missing range
+BEGIN TRY EXEC dbo.sp_DeviceAndProcedureReport @FromDate = NULL, @ToDate = '2026-12-20'; END TRY
+BEGIN CATCH PRINT 'EXPECTED ERROR: ' + ERROR_MESSAGE(); END CATCH
+GO
+
 /* ---------- Functions ---------- */
 
 /* ---------- F1: age in full years ---------- */

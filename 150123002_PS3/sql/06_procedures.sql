@@ -558,3 +558,73 @@ BEGIN
 	ORDER BY CASE WHEN p.SupplierID IS NULL THEN 1 ELSE 0 END, PerformanceRank, s.SupplierID;
 END;
 GO
+
+
+-- P12: device usage / downtime and material cost per procedure type
+CREATE OR ALTER PROCEDURE dbo.sp_DeviceAndProcedureReport
+	@FromDate date,
+	@ToDate date
+AS
+BEGIN
+	SET NOCOUNT ON;
+	IF @FromDate IS NULL OR @ToDate IS NULL OR @FromDate > @ToDate
+		THROW 50120, 'P12: give a valid date range (@FromDate <= @ToDate).', 1;
+	DECLARE @Days int = DATEDIFF(day, @FromDate, @ToDate) + 1;
+
+	-- A) devices: usage and downtime inside the range
+	WITH Usage AS (
+		SELECT pr.DeviceID,
+			   COUNT(*) AS Procedures,
+			   SUM(DATEDIFF(minute, pr.ScheduledStart, pr.ScheduledEnd)) AS BusyMinutes
+		FROM dbo.[Procedure] pr
+		WHERE pr.Status = 'performed'
+		  AND pr.PerformedAt >= @FromDate AND pr.PerformedAt < DATEADD(day, 1, @ToDate)
+		GROUP BY pr.DeviceID
+	),
+	Downtime AS (            -- only the days that overlap the range; open work lasts to @ToDate
+		SELECT m.DeviceID,
+			   SUM(DATEDIFF(day, x.S, x.E) + 1) AS DownDays
+		FROM dbo.DeviceMaintenance m
+		CROSS APPLY (SELECT CASE WHEN m.ScheduledDate > @FromDate THEN m.ScheduledDate ELSE @FromDate END AS S,
+							CASE WHEN ISNULL(m.CompletedDate, @ToDate) < @ToDate
+								 THEN ISNULL(m.CompletedDate, @ToDate) ELSE @ToDate END AS E) x
+		WHERE x.S <= x.E
+		GROUP BY m.DeviceID
+	)
+	SELECT d.DeviceID, d.DeviceType, d.Model, d.BranchID, d.Status,
+		   ISNULL(u.Procedures, 0)  AS Procedures,
+		   ISNULL(u.BusyMinutes, 0) AS BusyMinutes,
+		   ISNULL(dt.DownDays, 0)   AS DownDays,
+		   CAST(100.0 * (@Days - ISNULL(dt.DownDays, 0)) / @Days AS decimal(5,1)) AS AvailabilityPct
+	FROM dbo.Device d
+	LEFT JOIN Usage u     ON u.DeviceID = d.DeviceID
+	LEFT JOIN Downtime dt ON dt.DeviceID = d.DeviceID
+	WHERE d.Status <> 'retired'
+	ORDER BY DownDays DESC, Procedures DESC, d.DeviceID;
+
+	-- B) procedure types: material cost per use and in the range
+	WITH CostPerUse AS (
+		SELECT si.ServiceID, SUM(si.QuantityPerUse * i.UnitCost) AS MaterialCost
+		FROM dbo.ServiceItem si
+		JOIN dbo.Item i ON i.ItemID = si.ItemID
+		GROUP BY si.ServiceID
+	),
+	Performed AS (
+		SELECT pr.ServiceID, COUNT(*) AS TimesPerformed
+		FROM dbo.[Procedure] pr
+		WHERE pr.Status = 'performed'
+		  AND pr.PerformedAt >= @FromDate AND pr.PerformedAt < DATEADD(day, 1, @ToDate)
+		GROUP BY pr.ServiceID
+	)
+	SELECT s.ServiceID, s.Name, s.CurrentPrice,
+		   CAST(ISNULL(c.MaterialCost, 0) AS decimal(10,2)) AS MaterialCostPerUse,
+		   ISNULL(p.TimesPerformed, 0) AS TimesPerformed,
+		   CAST(ISNULL(c.MaterialCost, 0) * ISNULL(p.TimesPerformed, 0) AS decimal(12,2)) AS TotalMaterialCost,
+		   CAST(s.CurrentPrice - ISNULL(c.MaterialCost, 0) AS decimal(10,2)) AS MarginPerUse
+	FROM dbo.ProcedureType pt
+	JOIN dbo.[Service] s ON s.ServiceID = pt.ServiceID
+	LEFT JOIN CostPerUse c ON c.ServiceID = pt.ServiceID
+	LEFT JOIN Performed p  ON p.ServiceID = pt.ServiceID
+	ORDER BY TotalMaterialCost DESC, s.ServiceID;
+END;
+GO
