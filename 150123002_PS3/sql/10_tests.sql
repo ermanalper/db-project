@@ -36,6 +36,19 @@ PRINT '=== P1 sp_Example ===';
 GO
 
 /* ---------- Functions ---------- */
+
+/* ---------- F1: age in full years ---------- */
+PRINT '=== F1 fn_Age ===';
+SELECT
+	dbo.fn_Age('2000-12-31', '2001-01-01') AS OneDayOld_Expect0,      -- DATEDIFF alone would give 1
+	dbo.fn_Age('2000-06-15', '2026-06-14') AS DayBeforeBirthday_Expect25,
+	dbo.fn_Age('2000-06-15', '2026-06-15') AS OnBirthday_Expect26,
+	dbo.fn_Age('2008-02-29', '2026-02-28') AS LeapDayBorn_Expect18,
+	dbo.fn_Age(NULL, '2026-01-01')         AS NullInput_ExpectNull;
+-- used in V6: patients with their age
+SELECT TOP (5) PatientID, FirstName, BirthDate, Age FROM dbo.vw_PatientsWoIdNo ORDER BY PatientID;
+GO
+
 /* ---------- F2: patient history with abnormal-result flag ---------- */
 PRINT '=== F2 fn_PatientHistory ===';
 -- full history of patient 1 (examination, diagnoses, prescriptions, labs, invoice)

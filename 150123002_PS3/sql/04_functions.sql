@@ -4,6 +4,21 @@
 
 GO
 
+-- F1: age in full years on a given date
+CREATE OR ALTER FUNCTION dbo.fn_Age (@BirthDate date, @AsOf date)
+RETURNS int
+WITH SCHEMABINDING, RETURNS NULL ON NULL INPUT
+AS
+BEGIN
+	-- DATEDIFF(year) counts year boundaries, so subtract 1 if the birthday
+	-- has not come yet in the @AsOf year
+	DECLARE @Years int = DATEDIFF(year, @BirthDate, @AsOf);
+	IF DATEADD(year, @Years, @BirthDate) > @AsOf
+		SET @Years -= 1;
+	RETURN @Years;
+END;
+GO
+
 -- F2
 CREATE OR ALTER FUNCTION dbo.fn_PatientHistory (@PatientID int)
 RETURNS TABLE

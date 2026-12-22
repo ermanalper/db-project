@@ -55,6 +55,7 @@ GO
 		p.FirstName,
 		p.LastName,
 		p.BirthDate,
+		dbo.fn_Age(p.BirthDate, CAST(GETDATE() AS date)) AS Age,
 		p.Sex,
 		p.Email,
 		p.Street,
