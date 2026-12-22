@@ -180,3 +180,29 @@ AS
 	LEFT JOIN dbo.Supplier s      ON s.SupplierID = si.SupplierID
 	WHERE bs.QuantityOnHand < bs.CriticalLevel;
 GO
+
+
+-- V5: insurers that cover every active lab test (relational division)
+CREATE OR ALTER VIEW dbo.vw_InsurersCoveringAllLabTests
+AS
+	SELECT ic.CompanyID, ic.Name, ic.Type,
+		   st.LabTestsCovered, st.MinCoveragePct, st.AvgCoveragePct
+	FROM dbo.InsuranceCompany ic
+	CROSS APPLY (SELECT COUNT(*) AS LabTestsCovered,
+						MIN(c.CoveragePercent) AS MinCoveragePct,
+						CAST(AVG(1.0 * c.CoveragePercent) AS decimal(5,1)) AS AvgCoveragePct
+				 FROM dbo.Coverage c
+				 JOIN dbo.LabTest lt  ON lt.ServiceID = c.ServiceID
+				 JOIN dbo.[Service] s ON s.ServiceID = lt.ServiceID AND s.IsActive = 1
+				 WHERE c.CompanyID = ic.CompanyID AND c.CoveragePercent > 0) st
+	-- there is no active lab test that this insurer does not cover
+	WHERE NOT EXISTS (
+		SELECT 1
+		FROM dbo.LabTest lt
+		JOIN dbo.[Service] s ON s.ServiceID = lt.ServiceID AND s.IsActive = 1
+		WHERE NOT EXISTS (
+			SELECT 1 FROM dbo.Coverage c
+			WHERE c.CompanyID = ic.CompanyID
+			  AND c.ServiceID = lt.ServiceID
+			  AND c.CoveragePercent > 0));
+GO

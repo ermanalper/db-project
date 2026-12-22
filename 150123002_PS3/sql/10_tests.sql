@@ -23,6 +23,26 @@ SELECT Branch, Item, QuantityOnHand, CriticalLevel, Supplier, UnitPrice
 FROM dbo.vw_CriticalStock WHERE NeedsOrder = 1 AND PriceRank = 1 ORDER BY BranchID;
 GO
 
+PRINT '=== V5 vw_InsurersCoveringAllLabTests ===';
+SELECT TOP (10) * FROM dbo.vw_InsurersCoveringAllLabTests ORDER BY CompanyID;
+SELECT COUNT(*) AS TotalRows FROM dbo.vw_InsurersCoveringAllLabTests;
+-- same answer with counting: covered active lab tests = all active lab tests
+SELECT c.CompanyID
+FROM dbo.Coverage c
+JOIN dbo.LabTest lt  ON lt.ServiceID = c.ServiceID
+JOIN dbo.[Service] s ON s.ServiceID = lt.ServiceID AND s.IsActive = 1
+WHERE c.CoveragePercent > 0
+GROUP BY c.CompanyID
+HAVING COUNT(*) = (SELECT COUNT(*) FROM dbo.LabTest lt JOIN dbo.[Service] s
+				   ON s.ServiceID = lt.ServiceID AND s.IsActive = 1);
+-- the view follows the data: Marmara gets the 4 missing tests, SGK drops one test to 0 %
+BEGIN TRAN;
+	INSERT INTO dbo.Coverage (CompanyID, ServiceID, CoveragePercent) VALUES (2, 4, 50), (2, 6, 50), (2, 7, 50), (2, 8, 50);
+	UPDATE dbo.Coverage SET CoveragePercent = 0 WHERE CompanyID = 1 AND ServiceID = 8;
+	SELECT CompanyID, Name, LabTestsCovered FROM dbo.vw_InsurersCoveringAllLabTests;   -- Marmara only
+ROLLBACK;
+GO
+
 /* ---------- Triggers: before -> multi-row statement -> after (+ violation) ---------- */
 PRINT '=== T1 tr_Appointment_Audit ===';
 BEGIN TRAN;   -- rolled back at the end so later tests see the original data
