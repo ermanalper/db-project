@@ -141,7 +141,14 @@ AS
 		   CASE WHEN ISNULL(pay.Paid, 0) = 0 AND ln.PatientShare > 0 THEN 'unpaid'
 				WHEN ISNULL(pay.Paid, 0) < ln.PatientShare THEN 'partial'
 				ELSE 'paid' END AS PaymentStatus,
-		   pay.LastPaidAt
+		   		   pay.LastPaidAt,
+		   -- open balance of the patient up to and including this invoice (running total)
+		   SUM(ln.PatientShare - ISNULL(pay.Paid, 0)) OVER (
+				PARTITION BY p.PatientID ORDER BY i.IssuedAt, i.InvoiceID
+				ROWS UNBOUNDED PRECEDING) AS PatientRunningBalance,
+		   -- days since the patient's previous invoice (NULL for the first one)
+		   DATEDIFF(day, LAG(i.IssuedAt) OVER (PARTITION BY p.PatientID ORDER BY i.IssuedAt, i.InvoiceID),
+				i.IssuedAt) AS DaysSincePreviousInvoice
 	FROM dbo.Invoice i
 	JOIN dbo.Examination e ON e.ExaminationID = i.ExaminationID
 	JOIN dbo.Appointment a ON a.AppointmentID = e.AppointmentID

@@ -14,6 +14,12 @@ SELECT COUNT(*) AS TotalRows FROM dbo.vw_InvoiceBalance;
 SELECT SUM(Remaining) AS ViewRemaining,
 	   (SELECT SUM(PatientShare) FROM dbo.InvoiceLine) - (SELECT SUM(Amount) FROM dbo.InvoicePayment) AS DirectRemaining
 FROM dbo.vw_InvoiceBalance;
+-- window functions: invoices of the patient with the most invoices, in date order
+SELECT PatientID, InvoiceID, IssuedAt, Remaining, PatientRunningBalance, DaysSincePreviousInvoice
+FROM dbo.vw_InvoiceBalance
+WHERE PatientID = (SELECT TOP (1) PatientID FROM dbo.vw_InvoiceBalance
+				   GROUP BY PatientID ORDER BY COUNT(*) DESC, PatientID)
+ORDER BY IssuedAt, InvoiceID;
 GO
 PRINT '=== V2 vw_CriticalStock ===';
 SELECT TOP (10) * FROM dbo.vw_CriticalStock ORDER BY NeedsOrder DESC, BranchID, ItemID, PriceRank;
