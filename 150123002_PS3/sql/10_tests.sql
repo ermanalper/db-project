@@ -7,9 +7,20 @@ SET NOCOUNT OFF;
 GO
 
 /* ---------- Views: first 10 rows + total row count ---------- */
-PRINT '=== V1 vw_Example ===';
--- SELECT TOP (10) * FROM dbo.vw_Example ORDER BY ...;
--- SELECT COUNT(*) AS TotalRows FROM dbo.vw_Example;
+PRINT '=== V1 vw_InvoiceBalance ===';
+SELECT TOP (10) * FROM dbo.vw_InvoiceBalance ORDER BY Remaining DESC, InvoiceID;
+SELECT COUNT(*) AS TotalRows FROM dbo.vw_InvoiceBalance;
+-- check: total remaining equals patient shares minus all payments
+SELECT SUM(Remaining) AS ViewRemaining,
+	   (SELECT SUM(PatientShare) FROM dbo.InvoiceLine) - (SELECT SUM(Amount) FROM dbo.InvoicePayment) AS DirectRemaining
+FROM dbo.vw_InvoiceBalance;
+GO
+PRINT '=== V2 vw_CriticalStock ===';
+SELECT TOP (10) * FROM dbo.vw_CriticalStock ORDER BY NeedsOrder DESC, BranchID, ItemID, PriceRank;
+SELECT COUNT(*) AS TotalRows FROM dbo.vw_CriticalStock;
+-- shopping list: only items that still need an order, cheapest supplier
+SELECT Branch, Item, QuantityOnHand, CriticalLevel, Supplier, UnitPrice
+FROM dbo.vw_CriticalStock WHERE NeedsOrder = 1 AND PriceRank = 1 ORDER BY BranchID;
 GO
 
 /* ---------- Triggers: before -> multi-row statement -> after (+ violation) ---------- */

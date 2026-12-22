@@ -128,3 +128,55 @@ AS
 	GROUP BY b.BranchID, b.Name
 GO
 
+
+-- V1: invoices with patient share, payments and remaining balance
+CREATE OR ALTER VIEW dbo.vw_InvoiceBalance
+AS
+	SELECT i.InvoiceID, i.IssuedAt,
+		   p.PatientID, p.FirstName + N' ' + p.LastName AS Patient,
+		   ic.Name AS Insurer,
+		   ln.Total, ln.InsurerShare, ln.PatientShare,
+		   ISNULL(pay.Paid, 0) AS Paid,
+		   ln.PatientShare - ISNULL(pay.Paid, 0) AS Remaining,
+		   CASE WHEN ISNULL(pay.Paid, 0) = 0 AND ln.PatientShare > 0 THEN 'unpaid'
+				WHEN ISNULL(pay.Paid, 0) < ln.PatientShare THEN 'partial'
+				ELSE 'paid' END AS PaymentStatus,
+		   pay.LastPaidAt
+	FROM dbo.Invoice i
+	JOIN dbo.Examination e ON e.ExaminationID = i.ExaminationID
+	JOIN dbo.Appointment a ON a.AppointmentID = e.AppointmentID
+	JOIN dbo.Patient p     ON p.PatientID = a.PatientID
+	LEFT JOIN dbo.InsuranceCompany ic ON ic.CompanyID = i.CompanyID
+	-- lines and payments are summed separately (joining both would multiply rows)
+	CROSS APPLY (SELECT CAST(SUM(l.Quantity * l.UnitPrice) AS decimal(12,2)) AS Total,
+						SUM(l.InsurerShare) AS InsurerShare,
+						SUM(l.PatientShare) AS PatientShare
+				 FROM dbo.InvoiceLine l WHERE l.InvoiceID = i.InvoiceID) ln
+	OUTER APPLY (SELECT SUM(ip.Amount) AS Paid, MAX(ip.PaidAt) AS LastPaidAt
+				 FROM dbo.InvoicePayment ip WHERE ip.InvoiceID = i.InvoiceID) pay;
+GO
+
+-- V2: items under the critical level in a branch, with the suppliers that sell them
+CREATE OR ALTER VIEW dbo.vw_CriticalStock
+AS
+	SELECT bs.BranchID, b.Name AS Branch,
+		   bs.ItemID, it.Name AS Item, it.Unit,
+		   bs.QuantityOnHand, bs.CriticalLevel,
+		   ISNULL(oo.OnOrderQty, 0) AS OnOrderQty,           -- ordered, not received yet
+		   CASE WHEN bs.QuantityOnHand + ISNULL(oo.OnOrderQty, 0) < bs.CriticalLevel
+				THEN 1 ELSE 0 END AS NeedsOrder,
+		   s.SupplierID, s.Name AS Supplier, si.UnitPrice, si.LeadTimeDays,
+		   ROW_NUMBER() OVER (PARTITION BY bs.BranchID, bs.ItemID
+							  ORDER BY si.UnitPrice, si.LeadTimeDays) AS PriceRank   -- 1 = cheapest
+	FROM dbo.BranchStock bs
+	JOIN dbo.Branch b ON b.BranchID = bs.BranchID
+	JOIN dbo.Item it  ON it.ItemID = bs.ItemID
+	OUTER APPLY (SELECT SUM(l.OrderedQty - ISNULL(l.ReceivedQty, 0)) AS OnOrderQty
+				 FROM dbo.PurchaseOrderLine l
+				 JOIN dbo.PurchaseOrder po ON po.PurchaseOrderID = l.PurchaseOrderID
+				 WHERE po.DeliveryBranchID = bs.BranchID AND l.ItemID = bs.ItemID
+				   AND po.Status IN ('sent', 'partially_received')) oo
+	LEFT JOIN dbo.SupplierItem si ON si.ItemID = bs.ItemID   -- item with no supplier still appears
+	LEFT JOIN dbo.Supplier s      ON s.SupplierID = si.SupplierID
+	WHERE bs.QuantityOnHand < bs.CriticalLevel;
+GO
