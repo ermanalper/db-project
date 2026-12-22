@@ -135,6 +135,26 @@ BEGIN TRY EXEC dbo.sp_MarkNoShows @GraceMinutes = -5; END TRY
 BEGIN CATCH PRINT 'EXPECTED ERROR: ' + ERROR_MESSAGE(); END CATCH
 GO
 
+
+PRINT '=== P7 sp_SearchAppointments ===';
+DECLARE @Total int;
+-- no filter, newest first, page 1 and page 2 of size 4 (page 2 continues page 1)
+EXEC dbo.sp_SearchAppointments @SortBy = 'date', @SortDir = 'DESC', @PageNumber = 1, @PageSize = 4, @TotalRows = @Total OUTPUT;
+SELECT @Total AS TotalRows;
+EXEC dbo.sp_SearchAppointments @SortBy = 'date', @SortDir = 'DESC', @PageNumber = 2, @PageSize = 4;
+-- combined filters: branch 1, completed, sorted by patient
+EXEC dbo.sp_SearchAppointments @BranchID = 1, @Status = 'completed', @SortBy = 'patient', @TotalRows = @Total OUTPUT;
+SELECT @Total AS Branch1Completed;
+-- name prefix
+EXEC dbo.sp_SearchAppointments @PatientName = N'Al';
+-- injection attempt is only a search value: 0 rows, table still exists
+EXEC dbo.sp_SearchAppointments @PatientName = N'x''; DROP TABLE dbo.AuditLog; --', @TotalRows = @Total OUTPUT;
+SELECT @Total AS Injection_Expect0, CASE WHEN OBJECT_ID('dbo.AuditLog') IS NOT NULL THEN 'yes' END AS AuditLogStillExists;
+-- error: sort key outside the whitelist
+BEGIN TRY EXEC dbo.sp_SearchAppointments @SortBy = 'AppointmentID; DROP TABLE dbo.Patient'; END TRY
+BEGIN CATCH PRINT 'EXPECTED ERROR: ' + ERROR_MESSAGE(); END CATCH
+GO
+
 /* ---------- Functions ---------- */
 
 /* ---------- F1: age in full years ---------- */

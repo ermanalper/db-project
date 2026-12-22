@@ -386,3 +386,67 @@ BEGIN
 	END CATCH
 END;
 GO
+
+
+-- P7: appointment search with optional filters, whitelisted sort and paging
+CREATE OR ALTER PROCEDURE dbo.sp_SearchAppointments
+	@PatientName nvarchar(50) = NULL,   -- prefix of first or last name
+	@DoctorID int = NULL,
+	@BranchID int = NULL,
+	@Status varchar(20) = NULL,
+	@FromDate date = NULL,
+	@ToDate date = NULL,
+	@SortBy varchar(20) = 'date',       -- date | patient | doctor | status
+	@SortDir varchar(4) = 'ASC',        -- ASC | DESC
+	@PageNumber int = 1,
+	@PageSize int = 20,
+	@TotalRows int = NULL OUTPUT
+AS
+BEGIN
+	SET NOCOUNT ON;
+	IF @PageNumber < 1 OR @PageSize NOT BETWEEN 1 AND 100
+		THROW 50070, 'P7: page number must be >= 1 and page size between 1 and 100.', 1;
+
+	-- column names cannot be parameters: map user input to a fixed whitelist
+	DECLARE @OrderCol nvarchar(50) = CASE LOWER(@SortBy)
+		WHEN 'date'    THEN N'a.AppointmentStart'
+		WHEN 'patient' THEN N'p.LastName'
+		WHEN 'doctor'  THEN N'd.LastName'
+		WHEN 'status'  THEN N'a.Status' END;
+	IF @OrderCol IS NULL
+		THROW 50071, 'P7: @SortBy must be date, patient, doctor or status.', 1;
+	IF UPPER(@SortDir) NOT IN ('ASC', 'DESC')
+		THROW 50072, 'P7: @SortDir must be ASC or DESC.', 1;
+
+	-- only the given filters are added; values stay parameters (no injection)
+	DECLARE @FromWhere nvarchar(max) = N'
+	FROM dbo.Appointment a
+	JOIN dbo.Patient p         ON p.PatientID = a.PatientID
+	JOIN dbo.DoctorSchedule ds ON ds.ScheduleID = a.ScheduleID
+	JOIN dbo.Staff d           ON d.StaffID = ds.StaffID
+	JOIN dbo.Branch b          ON b.BranchID = ds.BranchID
+	WHERE 1 = 1';
+	IF @PatientName IS NOT NULL SET @FromWhere += N' AND (p.FirstName LIKE @PatientName + N''%'' OR p.LastName LIKE @PatientName + N''%'')';
+	IF @DoctorID    IS NOT NULL SET @FromWhere += N' AND ds.StaffID = @DoctorID';
+	IF @BranchID    IS NOT NULL SET @FromWhere += N' AND ds.BranchID = @BranchID';
+	IF @Status      IS NOT NULL SET @FromWhere += N' AND a.Status = @Status';
+	IF @FromDate    IS NOT NULL SET @FromWhere += N' AND a.AppointmentStart >= @FromDate';
+	IF @ToDate      IS NOT NULL SET @FromWhere += N' AND a.AppointmentStart < DATEADD(day, 1, @ToDate)';
+
+	DECLARE @Offset int = (@PageNumber - 1) * @PageSize;
+	DECLARE @Sql nvarchar(max) =
+		N'SELECT @Total = COUNT(*)' + @FromWhere + N';
+	SELECT a.AppointmentID, a.AppointmentStart, a.Status,
+		   p.FirstName + N'' '' + p.LastName AS Patient,
+		   d.Title + N'' '' + d.FirstName + N'' '' + d.LastName AS Doctor,
+		   b.Name AS Branch' + @FromWhere + N'
+	ORDER BY ' + @OrderCol + N' ' + UPPER(@SortDir) + N', a.AppointmentID
+	OFFSET @Offset ROWS FETCH NEXT @PageSize ROWS ONLY;';
+
+	EXEC sp_executesql @Sql,
+		N'@PatientName nvarchar(50), @DoctorID int, @BranchID int, @Status varchar(20),
+		  @FromDate date, @ToDate date, @Offset int, @PageSize int, @Total int OUTPUT',
+		@PatientName, @DoctorID, @BranchID, @Status, @FromDate, @ToDate, @Offset, @PageSize,
+		@TotalRows OUTPUT;
+END;
+GO
