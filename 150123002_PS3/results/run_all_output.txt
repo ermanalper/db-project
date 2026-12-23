@@ -1,0 +1,1750 @@
+﻿##### CSE3055 PS3 run started: 2026-12-23 20:14:34 | server alprWin11 | 16.0.1000.6
+##### 01_create_database
+Changed database context to 'master'.
+Nonqualified transactions are being rolled back. Estimated rollback completion: 0%.
+Nonqualified transactions are being rolled back. Estimated rollback completion: 100%.
+Changed database context to 'CSE3055_150123002'.
+##### 02_tables
+##### 03_data
+
+(3 rows affected)
+
+(10 rows affected)
+
+(1 rows affected)
+
+(1 rows affected)
+
+(1 rows affected)
+
+(10 rows affected)
+
+(5 rows affected)
+
+(8 rows affected)
+
+(9 rows affected)
+
+(5 rows affected)
+
+(5 rows affected)
+
+(10 rows affected)
+
+(6 rows affected)
+
+(10 rows affected)
+
+(5 rows affected)
+
+(7 rows affected)
+
+(5 rows affected)
+
+(13 rows affected)
+
+(5 rows affected)
+
+(5 rows affected)
+
+(7 rows affected)
+
+(5 rows affected)
+
+(6 rows affected)
+
+(6 rows affected)
+
+(5 rows affected)
+
+(5 rows affected)
+
+(12 rows affected)
+
+(5 rows affected)
+
+(15 rows affected)
+
+(7 rows affected)
+
+(8 rows affected)
+
+(10 rows affected)
+
+(10 rows affected)
+
+(5 rows affected)
+
+(5 rows affected)
+
+(9 rows affected)
+
+(5 rows affected)
+
+(6 rows affected)
+
+(5 rows affected)
+
+(6 rows affected)
+
+(12 rows affected)
+
+(44 rows affected)
+
+(1 rows affected)
+
+(1 rows affected)
+
+(1 rows affected)
+
+(1 rows affected)
+
+(1 rows affected)
+
+(1 rows affected)
+
+(1 rows affected)
+
+(1 rows affected)
+
+(1 rows affected)
+
+(1 rows affected)
+
+(1 rows affected)
+
+(1 rows affected)
+
+(44 rows affected)
+
+(12 rows affected)
+
+(60 rows affected)
+
+(68 rows affected)
+
+(16 rows affected)
+
+(10 rows affected)
+
+(53 rows affected)
+
+(26 rows affected)
+
+(28 rows affected)
+
+(11 rows affected)
+
+(10 rows affected)
+
+(44 rows affected)
+
+(53 rows affected)
+
+(10 rows affected)
+
+(79 rows affected)
+
+(213 rows affected)
+
+(332 rows affected)
+
+(226 rows affected)
+
+(386 rows affected)
+
+(221 rows affected)
+
+(52 rows affected)
+
+(239 rows affected)
+
+(226 rows affected)
+
+(500 rows affected)
+
+(9 rows affected)
+
+(240 rows affected)
+
+(50 rows affected)
+
+(75 rows affected)
+
+(115 rows affected)
+
+(50 rows affected)
+
+(71 rows affected)
+
+(70 rows affected)
+
+(40 rows affected)
+
+(57 rows affected)
+
+(15 rows affected)
+
+(28 rows affected)
+
+(69 rows affected)
+##### 04_functions
+##### 05_views
+##### 06_procedures
+##### 07_triggers
+##### 08_indexes
+##### 09_security
+##### 10_tests
+=== V1 vw_InvoiceBalance ===
+InvoiceID|IssuedAt|PatientID|Patient|Insurer|Total|InsurerShare|PatientShare|Paid|Remaining|PaymentStatus|LastPaidAt|PatientRunningBalance|DaysSincePreviousInvoice
+---------|--------|---------|-------|-------|-----|------------|------------|----|---------|-------------|----------|---------------------|------------------------
+199|2026-11-27 13:45:00.0000000|41|Merve Duman|Pusula Sağlık|3000.00|1120.00|1880.00|391.80|1488.20|partial|2026-11-27 13:48:00.0000000|1768.20|34
+105|2026-10-14 15:48:00.0000000|12|Dilan Aksoy|Boğaz Sigorta|1910.00|675.00|1235.00|.00|1235.00|unpaid|NULL|2290.00|2
+211|2026-12-19 11:05:00.0000000|13|Arda Güneş|SGK|2100.00|960.00|1140.00|.00|1140.00|unpaid|NULL|1219.89|48
+180|2026-11-20 09:57:00.0000000|38|Gökhan Tan|NULL|1100.00|.00|1100.00|.00|1100.00|unpaid|NULL|1100.00|80
+100|2026-10-12 11:51:00.0000000|12|Dilan Aksoy|Boğaz Sigorta|1860.00|805.00|1055.00|.00|1055.00|unpaid|NULL|1055.00|7
+5|2026-12-11 11:30:00.0000000|7|Burak Şimşek|NULL|1450.00|.00|1450.00|450.00|1000.00|partial|2026-12-11 11:35:00.0000000|1000.00|NULL
+8|2026-09-02 11:25:00.0000000|44|Ali Uçar|SGK|3150.00|2435.00|715.00|.00|715.00|unpaid|NULL|715.00|NULL
+47|2026-09-17 10:24:00.0000000|48|Batuhan Aslan|Pusula Sağlık|1800.00|650.00|1150.00|508.38|641.62|partial|2026-09-17 10:27:00.0000000|641.62|NULL
+14|2026-09-03 10:39:00.0000000|66|Alper Yüksel|Anka Sigorta|1380.00|720.00|660.00|159.66|500.34|partial|2026-09-03 10:46:00.0000000|500.34|NULL
+224|2026-12-14 13:52:00.0000000|28|Eren Gül|Ufuk Sigorta|1780.00|266.00|1514.00|1014.37|499.63|partial|2026-12-14 14:05:00.0000000|499.63|90
+
+(10 rows affected)
+TotalRows
+---------
+231
+
+(1 rows affected)
+ViewRemaining|DirectRemaining
+-------------|---------------
+18181.39|18181.39
+
+(1 rows affected)
+PatientID|InvoiceID|IssuedAt|Remaining|PatientRunningBalance|DaysSincePreviousInvoice
+---------|---------|--------|---------|---------------------|------------------------
+35|19|2026-09-04 12:06:00.0000000|192.00|192.00|NULL
+35|33|2026-09-11 12:18:00.0000000|.00|192.00|7
+35|49|2026-09-18 10:19:00.0000000|.00|192.00|7
+35|64|2026-09-25 12:06:00.0000000|.00|192.00|7
+35|77|2026-10-02 11:20:00.0000000|.00|192.00|7
+35|110|2026-10-16 10:37:00.0000000|73.32|265.32|14
+35|139|2026-10-27 17:00:00.0000000|.00|265.32|11
+35|140|2026-10-27 17:08:00.0000000|.00|265.32|0
+35|166|2026-11-11 16:59:00.0000000|183.98|449.30|15
+35|214|2026-12-08 16:04:00.0000000|158.17|607.47|27
+35|219|2026-12-11 11:56:00.0000000|.00|607.47|3
+35|227|2026-12-15 18:15:00.0000000|.00|607.47|4
+
+(12 rows affected)
+=== V2 vw_CriticalStock ===
+BranchID|Branch|ItemID|Item|Unit|QuantityOnHand|CriticalLevel|OnOrderQty|NeedsOrder|SupplierID|Supplier|UnitPrice|LeadTimeDays|PriceRank
+--------|------|------|----|----|--------------|-------------|----------|----------|----------|--------|---------|------------|---------
+1|Kadıköy|5|Ultrasound gel|ml|4143.00|10000.00|.00|1|30|Hilal Medikal Dağıtım|.27|5|1
+1|Kadıköy|5|Ultrasound gel|ml|4143.00|10000.00|.00|1|2|Ege Sağlık Ürünleri|.28|7|2
+1|Kadıköy|5|Ultrasound gel|ml|4143.00|10000.00|.00|1|54|Palandöken Medikal Dağıtım|.32|7|3
+1|Kadıköy|9|Nitrile glove S|box|3.00|5.00|.00|1|28|Liman Hastane Ürünleri|104.25|5|1
+1|Kadıköy|9|Nitrile glove S|box|3.00|5.00|.00|1|42|Simya Sarf Malzemeleri|129.82|3|2
+1|Kadıköy|47|Corticosteroid ampoule|piece|46.00|50.00|.00|1|7|Beyaz Sarf Malzemeleri|22.39|2|1
+2|Beşiktaş|2|Syringe 5 ml|piece|80.00|100.00|.00|1|3|Delta Laboratuvar|4.20|5|1
+2|Beşiktaş|2|Syringe 5 ml|piece|80.00|100.00|.00|1|1|Anadolu Medikal|4.50|2|2
+2|Beşiktaş|36|Lipid panel reagent|piece|90.00|100.00|.00|1|23|Kuzey Sağlık Ürünleri|56.19|1|1
+2|Beşiktaş|36|Lipid panel reagent|piece|90.00|100.00|.00|1|26|Hilal Laboratuvar Sistemleri|63.14|7|2
+
+(10 rows affected)
+TotalRows
+---------
+33
+
+(1 rows affected)
+Branch|Item|QuantityOnHand|CriticalLevel|Supplier|UnitPrice
+------|----|--------------|-------------|--------|---------
+Kadıköy|Ultrasound gel|4143.00|10000.00|Hilal Medikal Dağıtım|.27
+Kadıköy|Nitrile glove S|3.00|5.00|Liman Hastane Ürünleri|104.25
+Kadıköy|Corticosteroid ampoule|46.00|50.00|Beyaz Sarf Malzemeleri|22.39
+Beşiktaş|Syringe 5 ml|80.00|100.00|Delta Laboratuvar|4.20
+Beşiktaş|Lipid panel reagent|90.00|100.00|Kuzey Sağlık Ürünleri|56.19
+Üsküdar|Nitrile glove M|5.00|10.00|Anadolu Medikal|118.00
+Ataşehir|Alcohol swab|10.00|20.00|Hilal Tıbbi Malzeme|48.62
+Şişli|Elastic bandage|88.00|100.00|Ilgaz Medikal Ticaret|19.27
+Beylikdüzü|Urine strip|8.00|20.00|Kaçkar Sağlık Ürünleri|214.37
+Beylikdüzü|ECG paper roll|45.00|150.00|Marmara Sarf Malzemeleri|48.60
+Maltepe|ECG electrode|131.00|150.00|Ege Sağlık Ürünleri|4.80
+Maltepe|Adhesive plaster|2.00|5.00|Uludağ Hastane Ürünleri|60.14
+Pendik|Local anesthetic 2 ml|25.00|50.00|Kaçkar Medikal Dağıtım|12.43
+Başakşehir|Pregnancy test|160.00|200.00|Anka Sağlık Ürünleri|10.94
+Çankaya|ECG electrode|43.00|100.00|Ege Sağlık Ürünleri|4.80
+Çankaya|Cotton roll|91.00|150.00|Dicle Sarf Malzemeleri|26.30
+Karşıyaka|Hand sanitizer 1 l|91.00|150.00|Mavi Sağlık Ürünleri|86.11
+Muratpaşa|Syringe 2 ml|114.00|150.00|Başkent Sarf Malzemeleri|3.31
+Muratpaşa|Face shield|67.00|100.00|Başkent Medikal Dağıtım|15.50
+
+(19 rows affected)
+=== V3 vw_MonthlyIncome ===
+Month|Branch|Specialty|Invoices|Revenue|InsurerPart|PatientPart
+-----|------|---------|--------|-------|-----------|-----------
+2026-09|All branches|All specialties|64|113060.00|69667.00|43393.00
+2026-09|Ataşehir|All specialties|4|7990.00|5651.00|2339.00
+2026-09|Ataşehir|Internal Medicine|4|7990.00|5651.00|2339.00
+2026-09|Bakırköy|All specialties|3|6460.00|4299.00|2161.00
+2026-09|Bakırköy|Cardiology|3|6460.00|4299.00|2161.00
+2026-09|Başakşehir|All specialties|4|6400.00|5431.00|969.00
+2026-09|Başakşehir|Otorhinolaryngology|4|6400.00|5431.00|969.00
+2026-09|Beşiktaş|All specialties|5|6960.00|4185.00|2775.00
+2026-09|Beşiktaş|Pediatrics|5|6960.00|4185.00|2775.00
+2026-09|Beylikdüzü|All specialties|8|11410.00|6795.00|4615.00
+
+(10 rows affected)
+TotalRows
+---------
+123
+
+(1 rows affected)
+Month|Invoices|Revenue|InsurerPart|PatientPart
+-----|--------|-------|-----------|-----------
+2026-09|64|113060.00|69667.00|43393.00
+2026-10|75|123910.00|86827.00|37083.00
+2026-11|59|107170.00|75062.00|32108.00
+2026-12|33|60840.00|37895.00|22945.00
+TOTAL|231|404980.00|269451.00|135529.00
+
+(5 rows affected)
+ViewTotal|DirectTotal
+---------|-----------
+404980.00|404980.00
+
+(1 rows affected)
+=== V4 vw_InvoiceTotals ===
+InvoiceID|LineCount|Total|InsurerTotal|PatientTotal
+---------|---------|-----|------------|------------
+1|4|2450.00|1995.00|455.00
+2|4|2430.00|1977.00|453.00
+3|3|2780.00|1648.00|1132.00
+4|2|4200.00|2400.00|1800.00
+5|2|1450.00|.00|1450.00
+6|1|1250.00|1125.00|125.00
+7|3|1480.00|.00|1480.00
+8|2|3150.00|2435.00|715.00
+9|4|2440.00|1986.00|454.00
+10|1|1250.00|1000.00|250.00
+
+(10 rows affected)
+TotalRows
+---------
+231
+
+(1 rows affected)
+name|type_desc|is_unique
+----|---------|---------
+UX_vw_InvoiceTotals|CLUSTERED|1
+
+(1 rows affected)
+WrongTotals_Expect0
+-------------------
+0
+
+(1 rows affected)
+InvoiceID|LineCount|Total
+---------|---------|-----
+5|2|1450.00
+
+(1 rows affected)
+
+(1 rows affected)
+InvoiceID|LineCount|Total
+---------|---------|-----
+5|3|1750.00
+
+(1 rows affected)
+=== V5 vw_InsurersCoveringAllLabTests ===
+CompanyID|Name|Type|LabTestsCovered|MinCoveragePct|AvgCoveragePct
+---------|----|----|---------------|--------------|--------------
+1|SGK|public|16|90|90.0
+
+(1 rows affected)
+TotalRows
+---------
+1
+
+(1 rows affected)
+CompanyID
+---------
+1
+
+(1 rows affected)
+
+(13 rows affected)
+
+(1 rows affected)
+CompanyID|Name|LabTestsCovered
+---------|----|---------------
+2|Marmara Sigorta|16
+
+(1 rows affected)
+=== V6 vw_PatientsWoIdNo ===
+PatientID|IdentityNo|FirstName|LastName|BirthDate|Age|Sex|Email|Street|District|City|PostalCode|BloodType|RegisteredAt
+---------|----------|---------|--------|---------|---|---|-----|------|--------|----|----------|---------|------------
+1|146******55|Ali|Yıldırım|1968-04-12|58|M|ali.yildirim@example.com|Moda Cad. 15|Kadıköy|İstanbul|34710|A+|2025-02-10 09:40:00.0000000
+2|365******77|Merve|Aksoy|1985-09-23|41|F|merve.aksoy@example.com|Hakimiyet Cad. 8|Üsküdar|İstanbul|34664|0+|2025-06-03 14:05:00.0000000
+3|702******93|Can|Polat|2018-03-05|8|M|NULL|Ihlamur Yolu 21|Beşiktaş|İstanbul|34353|B+|2025-09-18 11:20:00.0000000
+4|715******47|Defne|Güneş|2020-07-19|6|F|NULL|Çırağan Cad. 33|Beşiktaş|İstanbul|34349|NULL|2026-01-22 10:10:00.0000000
+5|120******99|Hüseyin|Kurt|1955-11-30|71|M|NULL|Söğütlüçeşme Cad. 4|Kadıköy|İstanbul|34714|AB-|2025-03-27 15:30:00.0000000
+6|459******81|Zehra|Özdemir|1992-02-14|34|F|zehra.ozdemir@example.com|Bağdat Cad. 210|Maltepe|İstanbul|34846|A-|2026-04-08 13:15:00.0000000
+7|294******37|Burak|Şimşek|1979-12-28|46|M|burak.simsek@example.com|Çavuşdere Cad. 52|Üsküdar|İstanbul|34664|0-|2026-05-14 16:45:00.0000000
+8|638******75|Ece|Tan|2001-06-08|25|F|ece.tan@example.com|Acıbadem Cad. 77|Kadıköy|İstanbul|34718|B-|2026-12-10 12:00:00.0000000
+9|415******68|Aslı|Yıldırım|1973-03-21|53|F|asli.yildirim@example.com|Kardelen Sk. 84|Bakırköy|İstanbul|34142|0+|2024-04-10 08:37:00.0000000
+10|129******24|Oğuz|Ünal|1969-06-24|57|M|oguz.unal@example.com|Barış Sk. 48|Ataşehir|İstanbul|34758|B+|2025-11-18 16:18:00.0000000
+
+(10 rows affected)
+TotalRows
+---------
+68
+
+(1 rows affected)
+UnmaskedIds_Expect0
+-------------------
+0
+
+(1 rows affected)
+=== V7 vw_RescheduledAppointmentsChain ===
+FirstAppointmentID|AppointmentID|RescheduledFromID|Level|Path|AppointmentStart|Status|FirstName|LastName
+------------------|-------------|-----------------|-----|----|----------------|------|---------|--------
+7|7|NULL|0|7|2026-12-02 13:20:00.0000000|cancelled|Zehra|Özdemir
+7|8|7|1|7 > 8|2026-12-09 13:40:00.0000000|cancelled|Zehra|Özdemir
+7|9|8|2|7 > 8 > 9|2027-01-06 14:00:00.0000000|scheduled|Zehra|Özdemir
+66|66|NULL|0|66|2027-01-22 12:00:00.0000000|cancelled|Onur|Kara
+66|334|66|1|66 > 334|2027-01-22 15:30:00.0000000|scheduled|Onur|Kara
+86|86|NULL|0|86|2026-09-21 10:00:00.0000000|cancelled|Ali|Turan
+86|335|86|1|86 > 335|2026-09-21 10:45:00.0000000|completed|Ali|Turan
+109|109|NULL|0|109|2026-12-02 09:00:00.0000000|cancelled|İrem|Karaca
+109|336|109|1|109 > 336|2026-12-02 11:00:00.0000000|completed|İrem|Karaca
+174|174|NULL|0|174|2026-12-14 13:00:00.0000000|cancelled|Dilan|Aksoy
+
+(10 rows affected)
+TotalRows
+---------
+21
+
+(1 rows affected)
+Path|Level
+----|-----
+7 > 8 > 9|2
+
+(1 rows affected)
+ViewRescheduled|DirectRescheduled
+---------------|-----------------
+11|11
+
+(1 rows affected)
+=== V8 vw_BranchAppointmentsSummary ===
+BranchID|BranchName|TotalAppointments|Scheduled|Completed|Cancelled|NoShow|NoShowPercentage
+--------|----------|-----------------|---------|---------|---------|------|----------------
+9|Sarıyer|21|1|15|1|4|21.05
+13|Karşıyaka|14|1|9|3|1|10.00
+4|Ataşehir|14|2|10|1|1|9.09
+11|Başakşehir|21|5|10|5|1|9.09
+15|Muratpaşa|29|4|20|3|2|9.09
+5|Şişli|21|3|13|4|1|7.14
+10|Pendik|20|4|13|2|1|7.14
+12|Çankaya|28|4|19|4|1|5.00
+2|Beşiktaş|28|3|21|3|1|4.55
+7|Beylikdüzü|32|5|25|1|1|3.85
+
+(10 rows affected)
+TotalRows
+---------
+15
+
+(1 rows affected)
+ViewAppointments|DirectAppointments
+----------------|------------------
+342|342
+
+(1 rows affected)
+=== T1 tr_Appointment_Audit ===
+AppointmentID|Status|Channel
+-------------|------|-------
+6|no_show|online
+9|scheduled|phone
+
+(2 rows affected)
+
+(2 rows affected)
+
+(1 rows affected)
+AuditID|RecordID|Operation|OldValue|NewValue
+-------|--------|---------|--------|--------
+1|9|UPDATE|{"AppointmentStart":"2027-01-06T14:00:00","Status":"scheduled","Channel":"phone","CheckedInAt":null,"CancelledAt":null,"CancelReason":null,"PatientID":6,"ScheduleID":2,"RescheduledFromID":8}|{"AppointmentStart":"2027-01-06T14:00:00","Status":"scheduled","Channel":"reception","CheckedInAt":null,"CancelledAt":null,"CancelReason":null,"PatientID":6,"ScheduleID":2,"RescheduledFromID":8}
+2|6|UPDATE|{"AppointmentStart":"2026-12-10T10:00:00","Status":"no_show","Channel":"online","CheckedInAt":null,"CancelledAt":null,"CancelReason":null,"PatientID":4,"ScheduleID":4,"RescheduledFromID":null}|{"AppointmentStart":"2026-12-10T10:00:00","Status":"no_show","Channel":"reception","CheckedInAt":null,"CancelledAt":null,"CancelReason":null,"PatientID":4,"ScheduleID":4,"RescheduledFromID":null}
+3|9|DELETE|{"AppointmentStart":"2027-01-06T14:00:00","Status":"scheduled","Channel":"reception","CheckedInAt":null,"CancelledAt":null,"CancelReason":null,"PatientID":6,"ScheduleID":2,"RescheduledFromID":8}|NULL
+
+(3 rows affected)
+=== T2 tr_Examination_RequiresCheckIn ===
+
+(0 rows affected)
+EXPECTED ERROR: BR-22: an examination needs a checked-in appointment and cannot start before check-in.
+ExamsForAppt6And9_Expect0
+-------------------------
+0
+
+(1 rows affected)
+
+(1 rows affected)
+
+(1 rows affected)
+ExaminationID|StartedAt|AppointmentID
+-------------|---------|-------------
+234|2027-01-06 14:05:00.0000000|9
+
+(1 rows affected)
+=== T3 tr_InvoicePayment_NotAbovePatientShare ===
+PatientShare|Paid
+------------|----
+453.00|253.00
+
+(1 rows affected)
+
+(0 rows affected)
+EXPECTED ERROR: BR-26: total payments of an invoice cannot exceed the patient share.
+NewPayments_Expect0
+-------------------
+0
+
+(1 rows affected)
+
+(2 rows affected)
+PatientShare|Paid_Expect453
+------------|--------------
+453.00|453.00
+
+(1 rows affected)
+=== T4 tr_IncrementStockOnDelivery ===
+BranchID|ItemID|QuantityOnHand
+--------|------|--------------
+1|7|15.00
+2|5|2000.00
+
+(2 rows affected)
+PurchaseOrderID|ItemID|OrderedQty|ReceivedQty
+---------------|------|----------|-----------
+3|5|1500.00|1000.00
+4|7|200.00|NULL
+
+(2 rows affected)
+
+(2 rows affected)
+
+(2 rows affected)
+BranchID|ItemID|QuantityOnHand
+--------|------|--------------
+1|7|215.00
+2|5|2500.00
+
+(2 rows affected)
+
+(2 rows affected)
+
+(2 rows affected)
+BranchID|ItemID|QuantityOnHand
+--------|------|--------------
+1|7|215.00
+2|5|2500.00
+
+(2 rows affected)
+=== T5 tr_SoftDeleteStaff ===
+StaffID|FirstName|LastName|IsActive
+-------|---------|--------|--------
+3|Mehmet|Kaya|1
+4|Ayşe|Çelik|1
+
+(2 rows affected)
+
+(2 rows affected)
+
+(2 rows affected)
+StaffID|FirstName|LastName|IsActive
+-------|---------|--------|--------
+3|Mehmet|Kaya|0
+4|Ayşe|Çelik|0
+
+(2 rows affected)
+FreeSlots_Expect0
+-----------------
+0
+
+(1 rows affected)
+=== T6 tr_Appointment_ValidSlot ===
+
+(0 rows affected)
+EXPECTED ERROR: BR-18: the appointment is not on a slot of the schedule or the doctor is on leave.
+
+(0 rows affected)
+EXPECTED ERROR: BR-17: the doctor already has an appointment at this time.
+NewAppointments_Expect0
+-----------------------
+0
+
+(1 rows affected)
+
+(2 rows affected)
+NewAppointments_Expect2
+-----------------------
+2
+
+(1 rows affected)
+=== T7 tr_DoctorSchedule_OnlyDoctors ===
+ScheduleID|StaffID
+----------|-------
+1|1
+2|1
+
+(2 rows affected)
+
+(0 rows affected)
+EXPECTED ERROR: BR-19: only a doctor can have a schedule.
+ScheduleID|StaffID
+----------|-------
+1|1
+2|1
+
+(2 rows affected)
+
+(2 rows affected)
+ScheduleID|StaffID
+----------|-------
+1|2
+2|2
+
+(2 rows affected)
+=== T8 tr_Branch_ManagerWorksThere ===
+BranchID|ManagerStaffID
+--------|--------------
+1|8
+2|9
+
+(2 rows affected)
+
+(0 rows affected)
+EXPECTED ERROR: BR-09/BR-19: the manager must be a clinic manager who works in this branch.
+BranchID|ManagerStaffID
+--------|--------------
+1|8
+2|9
+
+(2 rows affected)
+
+(2 rows affected)
+
+(2 rows affected)
+BranchID|ManagerStaffID
+--------|--------------
+1|8
+2|9
+
+(2 rows affected)
+=== T9 tr_Procedure_RoomAndDevice ===
+ProcedureID|BranchID|RoomNo|DeviceID
+-----------|--------|------|--------
+1|1|1-02|1
+2|1|1-02|1
+
+(2 rows affected)
+
+(0 rows affected)
+EXPECTED ERROR: BR-21: wrong room type, or the device is not in the branch of the room.
+
+(0 rows affected)
+EXPECTED ERROR: BR-21: wrong room type, or the device is not in the branch of the room.
+ProcedureID|BranchID|RoomNo|DeviceID
+-----------|--------|------|--------
+1|1|1-02|1
+2|1|1-02|1
+
+(2 rows affected)
+
+(2 rows affected)
+ValidRows_Expect2
+-----------------
+2
+
+(1 rows affected)
+=== T10 tr_Invoice_ValidPolicy ===
+InvoiceID|CompanyID
+---------|---------
+1|1
+2|1
+
+(2 rows affected)
+
+(0 rows affected)
+EXPECTED ERROR: BR-25: the patient has no valid policy with this insurer on the examination day.
+InvoiceID|CompanyID
+---------|---------
+1|1
+2|1
+
+(2 rows affected)
+
+(2 rows affected)
+
+(2 rows affected)
+InvoiceID|CompanyID|ClaimStatus
+---------|---------|-----------
+1|1|submitted
+2|1|submitted
+
+(2 rows affected)
+=== T11 tr_ProcedureType_NotLabTest ===
+
+(0 rows affected)
+EXPECTED ERROR: BR-12: this service is already a lab test.
+NewProcedureTypes_Expect0
+-------------------------
+0
+
+(1 rows affected)
+=== T12 tr_LabTest_NotProcedureType ===
+
+(0 rows affected)
+EXPECTED ERROR: BR-12: this service is already a procedure type.
+NewLabTests_Expect0
+-------------------
+0
+
+(1 rows affected)
+=== P1 sp_BookAppointment ===
+Slot|BookedBefore_Expect0
+----|--------------------
+2026-12-25 10:00:00.0000000|0
+
+(1 rows affected)
+
+(1 rows affected)
+ReturnCode_Expect0|AppointmentID|AppointmentStart|Status|PatientID
+------------------|-------------|----------------|------|---------
+0|348|2026-12-25 10:00:00.0000000|scheduled|8
+
+(1 rows affected)
+SameSlot_Expect2|NewID_ExpectNull
+----------------|----------------
+2|NULL
+
+(1 rows affected)
+NotASlotStart_Expect2
+---------------------
+2
+
+(1 rows affected)
+PastTime_Expect1
+----------------
+1
+
+(1 rows affected)
+BookedAfter_Expect1
+-------------------
+1
+
+(1 rows affected)
+
+(1 rows affected)
+
+(0 rows affected)
+EXPECTED ERROR: The INSERT statement conflicted with the FOREIGN KEY constraint "FK_Appointment_Patient_PatientID". The conflict occurred in database "CSE3055_150123002", table "dbo.Patient", column 'PatientID'.
+SlotStillFree_Expect1
+---------------------
+1
+
+(1 rows affected)
+=== P2 sp_PostponeAppointment ===
+AppointmentID|Level|Path|AppointmentStart|Status
+-------------|-----|----|----------------|------
+7|0|7|2026-12-02 13:20:00.0000000|cancelled
+8|1|7 > 8|2026-12-09 13:40:00.0000000|cancelled
+9|2|7 > 8 > 9|2027-01-06 14:00:00.0000000|scheduled
+
+(3 rows affected)
+ReturnCode_Expect0|NewAppointmentID
+------------------|----------------
+0|350
+
+(1 rows affected)
+AppointmentID|Level|Path|AppointmentStart|Status
+-------------|-----|----|----------------|------
+7|0|7|2026-12-02 13:20:00.0000000|cancelled
+8|1|7 > 8|2026-12-09 13:40:00.0000000|cancelled
+9|2|7 > 8 > 9|2027-01-06 14:00:00.0000000|cancelled
+350|3|7 > 8 > 9 > 350|2026-12-28 09:00:00.0000000|scheduled
+
+(4 rows affected)
+AlreadyCancelled_Expect3
+------------------------
+3
+
+(1 rows affected)
+NotASlotStart_Expect2
+---------------------
+2
+
+(1 rows affected)
+PastTime_Expect1
+----------------
+1
+
+(1 rows affected)
+AppointmentID|AppointmentStart|Status
+-------------|----------------|------
+9|2027-01-06 14:00:00.0000000|scheduled
+
+(1 rows affected)
+=== P3 sp_IssueInvoice ===
+ServiceID|Quantity|UnitPrice|InsurerShare|PatientShare
+---------|--------|---------|------------|------------
+1|1|1500.00|1200.00|300.00
+4|1|150.00|135.00|15.00
+6|1|200.00|180.00|20.00
+9|1|600.00|480.00|120.00
+
+(4 rows affected)
+
+(2 rows affected)
+
+(4 rows affected)
+
+(1 rows affected)
+Before_Expect0
+--------------
+0
+
+(1 rows affected)
+ReturnCode_Expect0|InvoiceID|ExaminationID|CompanyID|ClaimStatus
+------------------|---------|-------------|---------|-----------
+0|232|1|1|not_submitted
+
+(1 rows affected)
+ServiceID|Quantity|UnitPrice|InsurerShare|PatientShare
+---------|--------|---------|------------|------------
+1|1|1500.00|1200.00|300.00
+4|1|150.00|135.00|15.00
+6|1|200.00|180.00|20.00
+9|1|600.00|480.00|120.00
+
+(4 rows affected)
+InvoicesBefore
+--------------
+231
+
+(1 rows affected)
+EXPECTED ERROR: Violation of UNIQUE KEY constraint 'UQ_Invoice_ExaminationID'. Cannot insert duplicate key in object 'dbo.Invoice'. The duplicate key value is (1).
+InvoicesAfter_Same
+------------------
+231
+
+(1 rows affected)
+=== P4 sp_ReceiveOrder ===
+Status|OrderedQty|ReceivedQty|QuantityOnHand
+------|----------|-----------|--------------
+sent|200.00|NULL|15.00
+
+(1 rows affected)
+ReturnCode_Expect0|Status|ReceivedQty|QuantityOnHand
+------------------|------|-----------|--------------
+0|partially_received|50.00|65.00
+
+(1 rows affected)
+ReturnCode_Expect0|Status|ReceivedQty|QuantityOnHand
+------------------|------|-----------|--------------
+0|received|200.00|215.00
+
+(1 rows affected)
+DraftOrder_Expect1
+------------------
+1
+
+(1 rows affected)
+ItemNotInOrder_Expect2
+----------------------
+2
+
+(1 rows affected)
+EXPECTED ERROR: The UPDATE statement conflicted with the CHECK constraint "CK_PurchaseOrderLine_ValidReceivedQty". The conflict occurred in database "CSE3055_150123002", table "dbo.PurchaseOrderLine".
+Status|ReceivedQty|QuantityOnHand
+------|-----------|--------------
+sent|NULL|15.00
+
+(1 rows affected)
+=== P5 sp_CompleteStockTransfer ===
+
+(1 rows affected)
+
+(2 rows affected)
+BranchID|ItemID|QuantityOnHand
+--------|------|--------------
+1|2|500.00
+2|2|80.00
+1|7|15.00
+
+(3 rows affected)
+BranchID|ItemID|QuantityOnHand
+--------|------|--------------
+1|2|450.00
+2|2|130.00
+1|7|10.00
+2|7|5.00
+
+(4 rows affected)
+TransferID|Status
+----------|------
+21|received
+
+(1 rows affected)
+EXPECTED ERROR: P5: only a requested transfer can be completed.
+
+(1 rows affected)
+
+(2 rows affected)
+EXPECTED ERROR: P5: not enough stock in the source branch.
+BranchID|ItemID|QuantityOnHand
+--------|------|--------------
+1|2|500.00
+2|2|80.00
+1|7|15.00
+
+(3 rows affected)
+TransferID|Status
+----------|------
+22|requested
+
+(1 rows affected)
+
+(1 rows affected)
+=== P6 sp_MarkNoShows ===
+
+(3 rows affected)
+AppointmentID|PatientID|AppointmentStart
+-------------|---------|----------------
+351|1|2026-12-22 09:00:00.0000000
+Marked_Expect1
+--------------
+1
+
+(1 rows affected)
+AppointmentID|AppointmentStart|Status|CheckedInAt
+-------------|----------------|------|-----------
+351|2026-12-22 09:00:00.0000000|no_show|NULL
+352|2026-12-22 09:30:00.0000000|scheduled|2026-12-22 09:20:00.0000000
+353|2026-12-22 11:45:00.0000000|scheduled|NULL
+
+(3 rows affected)
+RecordID|Operation|OldStatus|NewStatus
+--------|---------|---------|---------
+351|UPDATE|scheduled|no_show
+
+(1 rows affected)
+AppointmentID|PatientID|AppointmentStart
+-------------|---------|----------------
+SecondRun_Expect0
+-----------------
+0
+
+(1 rows affected)
+EXPECTED ERROR: P6: grace period cannot be negative.
+=== P7 sp_SearchAppointments ===
+AppointmentID|AppointmentStart|Status|Patient|Doctor|Branch
+-------------|----------------|------|-------|------|------
+333|2027-01-29 10:45:00.0000000|scheduled|Zehra Ekinci|Dr. Hakan Arslan|Muratpaşa
+67|2027-01-29 10:30:00.0000000|scheduled|Barış Öztürk|Dr. Mehmet Kaya|Üsküdar
+332|2027-01-29 10:00:00.0000000|scheduled|Abdullah Bozkurt|Dr. Hakan Arslan|Muratpaşa
+57|2027-01-28 12:45:00.0000000|scheduled|Alper Yüksel|Uzm. Dr. Elif Demir|Beşiktaş
+TotalRows
+---------
+342
+
+(1 rows affected)
+AppointmentID|AppointmentStart|Status|Patient|Doctor|Branch
+-------------|----------------|------|-------|------|------
+78|2027-01-28 09:40:00.0000000|scheduled|Batuhan Aslan|Uzm. Dr. Mustafa Aydın|Ataşehir
+255|2027-01-27 13:30:00.0000000|scheduled|Erkan Yılmaz|Uzm. Dr. Efe Sönmez|Çankaya
+157|2027-01-26 16:30:00.0000000|scheduled|Cem Can|Uzm. Dr. Ömer Tan|Beylikdüzü
+229|2027-01-26 11:15:00.0000000|scheduled|Derya Başaran|Prof. Dr. İsmail Işık|Başakşehir
+AppointmentID|AppointmentStart|Status|Patient|Doctor|Branch
+-------------|----------------|------|-------|------|------
+13|2026-10-05 09:40:00.0000000|completed|Hande Arslan|Prof. Dr. Ahmet Yılmaz|Kadıköy
+15|2026-10-12 10:00:00.0000000|completed|Hande Arslan|Prof. Dr. Ahmet Yılmaz|Kadıköy
+19|2026-11-23 10:00:00.0000000|completed|Hande Arslan|Prof. Dr. Ahmet Yılmaz|Kadıköy
+30|2026-12-02 16:40:00.0000000|completed|Hande Arslan|Prof. Dr. Ahmet Yılmaz|Kadıköy
+11|2026-09-07 09:20:00.0000000|completed|Tarık Güler|Prof. Dr. Ahmet Yılmaz|Kadıköy
+12|2026-09-21 11:40:00.0000000|completed|Tarık Güler|Prof. Dr. Ahmet Yılmaz|Kadıköy
+16|2026-10-26 09:00:00.0000000|completed|Tarık Güler|Prof. Dr. Ahmet Yılmaz|Kadıköy
+17|2026-11-09 09:40:00.0000000|completed|Tarık Güler|Prof. Dr. Ahmet Yılmaz|Kadıköy
+18|2026-11-09 10:20:00.0000000|completed|Tarık Güler|Prof. Dr. Ahmet Yılmaz|Kadıköy
+21|2026-09-02 13:40:00.0000000|completed|Tarık Güler|Prof. Dr. Ahmet Yılmaz|Kadıköy
+23|2026-09-23 14:00:00.0000000|completed|Tarık Güler|Prof. Dr. Ahmet Yılmaz|Kadıköy
+24|2026-09-23 14:20:00.0000000|completed|Tarık Güler|Prof. Dr. Ahmet Yılmaz|Kadıköy
+26|2026-10-21 13:00:00.0000000|completed|Tarık Güler|Prof. Dr. Ahmet Yılmaz|Kadıköy
+27|2026-10-21 15:20:00.0000000|completed|Tarık Güler|Prof. Dr. Ahmet Yılmaz|Kadıköy
+28|2026-11-11 16:20:00.0000000|completed|Tarık Güler|Prof. Dr. Ahmet Yılmaz|Kadıköy
+14|2026-10-12 09:20:00.0000000|completed|Mert Köse|Prof. Dr. Ahmet Yılmaz|Kadıköy
+2|2026-12-07 09:20:00.0000000|completed|Hüseyin Kurt|Prof. Dr. Ahmet Yılmaz|Kadıköy
+29|2026-11-25 13:00:00.0000000|completed|Ömer Turan|Prof. Dr. Ahmet Yılmaz|Kadıköy
+1|2026-11-30 09:00:00.0000000|completed|Ali Yıldırım|Prof. Dr. Ahmet Yılmaz|Kadıköy
+Branch1Completed
+----------------
+19
+
+(1 rows affected)
+AppointmentID|AppointmentStart|Status|Patient|Doctor|Branch
+-------------|----------------|------|-------|------|------
+267|2026-09-02 10:00:00.0000000|completed|Ali Uçar|Prof. Dr. Abdullah Altun|Karşıyaka
+44|2026-09-03 09:45:00.0000000|completed|Alper Yüksel|Uzm. Dr. Elif Demir|Beşiktaş
+45|2026-09-03 11:15:00.0000000|completed|Alper Yüksel|Uzm. Dr. Elif Demir|Beşiktaş
+113|2026-09-04 10:20:00.0000000|completed|Ali Işık|Uzm. Dr. Tolga Başaran|Bakırköy
+256|2026-09-04 11:15:00.0000000|cancelled|Ali Işık|Uzm. Dr. Efe Sönmez|Çankaya
+280|2026-09-04 12:00:00.0000000|cancelled|Ali Işık|Uzm. Dr. Hanife Çelik|Nilüfer
+281|2026-09-04 12:20:00.0000000|completed|Ali Işık|Uzm. Dr. Hanife Çelik|Nilüfer
+241|2026-09-09 16:15:00.0000000|completed|Alper Çelik|Uzm. Dr. Efe Sönmez|Çankaya
+188|2026-09-11 09:00:00.0000000|completed|Ali Uçar|Uzm. Dr. Selin Arslan|Sarıyer
+46|2026-09-17 09:00:00.0000000|completed|Alper Yüksel|Uzm. Dr. Elif Demir|Beşiktaş
+86|2026-09-21 10:00:00.0000000|cancelled|Ali Turan|Doç. Dr. Kaan Yılmaz|Şişli
+335|2026-09-21 10:45:00.0000000|completed|Ali Turan|Doç. Dr. Kaan Yılmaz|Şişli
+47|2026-10-01 12:15:00.0000000|completed|Alper Yüksel|Uzm. Dr. Elif Demir|Beşiktaş
+245|2026-10-07 16:45:00.0000000|completed|Alper Çelik|Uzm. Dr. Efe Sönmez|Çankaya
+93|2026-10-08 12:00:00.0000000|completed|Ali Turan|Doç. Dr. Kaan Yılmaz|Şişli
+277|2026-10-08 12:30:00.0000000|completed|Ali Uçar|Prof. Dr. Abdullah Altun|Karşıyaka
+35|2026-10-13 09:45:00.0000000|completed|Alper Yüksel|Uzm. Dr. Elif Demir|Beşiktaş
+246|2026-10-14 13:45:00.0000000|cancelled|Alper Çelik|Uzm. Dr. Efe Sönmez|Çankaya
+88|2026-10-19 11:15:00.0000000|completed|Ali Turan|Doç. Dr. Kaan Yılmaz|Şişli
+36|2026-10-20 10:00:00.0000000|completed|Alper Yüksel|Uzm. Dr. Elif Demir|Beşiktaş
+AppointmentID|AppointmentStart|Status|Patient|Doctor|Branch
+-------------|----------------|------|-------|------|------
+Injection_Expect0|AuditLogStillExists
+-----------------|-------------------
+0|yes
+
+(1 rows affected)
+EXPECTED ERROR: P7: @SortBy must be date, patient, doctor or status.
+=== P8 sp_DoctorUtilization ===
+StaffID|Doctor|Specialty|AvailableSlots|Booked|Completed|NoShows|UtilizationPct|AvgLeadDays|AvgWaitMinutes
+-------|------|---------|--------------|------|---------|-------|--------------|-----------|--------------
+13|Uzm. Dr. Tolga Başaran|Cardiology|48|4|4|0|8.3|7.3|15.5
+22|Dr. Hakan Arslan|Pediatrics|64|5|4|1|7.8|3.6|29.0
+3|Dr. Mehmet Kaya|Dermatology|40|3|3|0|7.5|4.3|9.0
+1|Prof. Dr. Ahmet Yılmaz|Cardiology|42|3|3|0|7.1|6.3|18.0
+16|Uzm. Dr. Selin Arslan|Orthopedics|48|3|3|0|6.3|8.0|13.7
+14|Uzm. Dr. Ömer Tan|Family Medicine|64|3|3|0|4.7|12.7|21.3
+17|Dr. Serkan Tekin|Dermatology|48|2|1|1|4.2|2.5|16.0
+2|Uzm. Dr. Elif Demir|Pediatrics|64|2|1|1|3.1|5.5|13.0
+21|Uzm. Dr. Hanife Çelik|Internal Medicine|48|1|1|0|2.1|5.0|14.0
+12|Doç. Dr. Kaan Yılmaz|Pediatrics|56|1|1|0|1.8|5.0|12.0
+19|Uzm. Dr. Efe Sönmez|Ophthalmology|56|1|1|0|1.8|10.0|12.0
+18|Prof. Dr. İsmail Işık|Otorhinolaryngology|64|1|1|0|1.6|14.0|28.0
+11|Uzm. Dr. Mustafa Aydın|Internal Medicine|42|0|0|0|.0|NULL|NULL
+15|Uzm. Dr. Sevgi Güler|Gynecology|48|0|0|0|.0|NULL|NULL
+20|Prof. Dr. Abdullah Altun|Neurology|32|0|0|0|.0|NULL|NULL
+StaffID|Doctor|Specialty|AvailableSlots|Booked|Completed|NoShows|UtilizationPct|AvgLeadDays|AvgWaitMinutes
+-------|------|---------|--------------|------|---------|-------|--------------|-----------|--------------
+1|Prof. Dr. Ahmet Yılmaz|Cardiology|42|3|3|0|7.1|6.3|18.0
+Monday_Expect1|DatepartGives2
+--------------|--------------
+1|2
+
+(1 rows affected)
+EXPECTED ERROR: P8: give a valid date range (@FromDate <= @ToDate).
+=== P9 sp_ReceivablesPerInsurer ===
+CompanyID|Insurer|Invoices|NotSubmitted|InsurerShare|PaidByInsurer|Receivable
+---------|-------|--------|------------|------------|-------------|----------
+1|SGK|147|5|204218.00|128678.70|75539.30
+3|Boğaz Sigorta|14|2|12065.00|7179.35|4885.65
+11|Kartal Sigorta|11|0|9552.00|5142.00|4410.00
+5|Çınar Sağlık|9|0|9564.00|7140.00|2424.00
+7|Kuzey Hayat Sigorta|12|0|8673.00|6423.00|2250.00
+4|Anka Sigorta|10|0|7395.00|5170.00|2225.00
+2|Marmara Sigorta|4|0|3824.00|2176.00|1648.00
+6|Ufuk Sigorta|3|0|2116.00|960.00|1156.00
+12|Mavi Kalkan Sigorta|2|0|1580.00|1040.00|540.00
+13|Pusula Sağlık|5|0|5130.00|4607.01|522.99
+8|Liman Sigorta|4|0|4254.00|3829.40|424.60
+10|Toros Sigorta|1|0|.00|.00|.00
+14|Yakamoz Sigorta|1|0|1080.00|1080.00|.00
+CompanyID|Insurer|Invoices|NotSubmitted|InsurerShare|PaidByInsurer|Receivable
+---------|-------|--------|------------|------------|-------------|----------
+1|SGK|18|0|36153.00|24496.00|11657.00
+CompanyID|Insurer|Invoices|NotSubmitted|InsurerShare|PaidByInsurer|Receivable
+---------|-------|--------|------------|------------|-------------|----------
+2|Marmara Sigorta|1|0|1648.00|.00|1648.00
+1|SGK|1|0|882.00|.00|882.00
+
+(13 rows affected)
+ReportReceivable|DirectReceivable
+----------------|----------------
+96025.54|96025.54
+
+(1 rows affected)
+=== P10 sp_MostExaminedDiagnosis ===
+DiagnosisCode|DiagnosedCount
+-------------|--------------
+L20.9|24
+J06.9|21
+I10|19
+H66.9|18
+M54.5|17
+K29.7|16
+I25.1|13
+J20.9|13
+E11.9|13
+J45|12
+R50.9|11
+R07.4|10
+I48|10
+E78.5|9
+R00.2|9
+I20.9|8
+L40.0|7
+E03.9|7
+E55.9|7
+A09|7
+B07|7
+L72.0|7
+M25.5|6
+M79.6|6
+N76.0|6
+R42|6
+Z01.4|6
+B35.1|6
+H04.1|6
+H10.9|6
+H40.1|6
+H52.1|6
+J30.4|5
+S93.4|5
+N94.6|4
+K21.9|4
+G43.9|4
+D22.9|4
+D50.9|4
+E28.2|4
+G47.0|3
+H25.9|3
+H61.2|3
+J01.9|3
+J02.9|3
+M75.1|3
+Z00.0|3
+N92.0|2
+M54.2|2
+J34.2|2
+H52.4|2
+G56.0|1
+L70.0|1
+M17.1|1
+N95.1|1
+R51|1
+
+(56 rows affected)
+DiagnosisCode|DiagnosedCount
+-------------|--------------
+I48|7
+E78.5|6
+I20.9|5
+I25.1|4
+R00.2|4
+R07.4|4
+I10|2
+E11.9|1
+
+(8 rows affected)
+DiagnosisCode|DiagnosedCount
+-------------|--------------
+I10|2
+I20.9|1
+K29.7|1
+L72.0|1
+R50.9|1
+
+(5 rows affected)
+
+(56 rows affected)
+ReportDiagnoses|DirectDiagnoses
+---------------|---------------
+393|393
+
+(1 rows affected)
+=== P11 sp_SupplierPerformance ===
+SupplierID|Name|Orders|OrderedValue|ReceivedValue|FillRatePct|OnTimePct|AvgDeliveryDays|PerformanceRank
+----------|----|------|------------|-------------|-----------|---------|---------------|---------------
+4|Boğaziçi Sarf|2|8750.00|8750.00|100.0|100.0|1.0|1
+9|Palandöken Laboratuvar Sistemleri|1|64646.50|64646.50|100.0|100.0|10.0|1
+10|Kuzey Tıbbi Malzeme|1|27620.00|27620.00|100.0|100.0|14.0|1
+12|Başkent Medikal Ticaret|1|2704.00|2704.00|100.0|100.0|7.0|1
+13|Yıldız Medikal|1|52380.00|52380.00|100.0|100.0|3.0|1
+16|Zirve Hastane Ürünleri|1|8040.00|8040.00|100.0|100.0|5.0|1
+26|Hilal Laboratuvar Sistemleri|1|63140.00|63140.00|100.0|100.0|7.0|1
+27|Sedef Sarf Malzemeleri|1|2000.00|2000.00|100.0|100.0|.0|1
+30|Hilal Medikal Dağıtım|1|6670.00|6670.00|100.0|100.0|5.0|1
+33|Toros Hastane Ürünleri|1|3084.00|3084.00|100.0|100.0|3.0|1
+40|Zirve Medikal Ticaret|1|480.00|480.00|100.0|100.0|7.0|1
+43|Uludağ Medikal Ticaret|1|21198.00|21198.00|100.0|100.0|7.0|1
+49|Uludağ Hastane Ürünleri|3|3909.10|3909.10|100.0|100.0|2.0|1
+53|Anka Sağlık Ürünleri|1|3282.00|3282.00|100.0|100.0|4.0|1
+55|Toros Laboratuvar Sistemleri|1|1874.00|1874.00|100.0|100.0|10.0|1
+14|Beyaz Laboratuvar Sistemleri|1|57435.00|43649.15|91.5|100.0|10.0|16
+32|Kuzey Medikal|1|56599.00|28399.39|60.5|100.0|3.0|17
+2|Ege Sağlık Ürünleri|2|1380.00|280.00|58.8|100.0|7.0|18
+1|Anadolu Medikal|3|9970.00|7798.50|91.2|71.4|2.9|19
+25|Marmara Sarf Malzemeleri|2|9852.00|9852.00|100.0|50.0|10.0|20
+51|Kaçkar Sağlık Ürünleri|2|7502.95|7502.95|100.0|50.0|3.5|20
+28|Liman Hastane Ürünleri|3|239260.00|239260.00|100.0|40.0|6.0|22
+42|Simya Sarf Malzemeleri|3|18044.55|18044.55|100.0|33.3|3.7|23
+3|Delta Laboratuvar|1|1200.00|1200.00|100.0|.0|10.0|24
+11|Beyaz Hastane Ürünleri|1|3603.25|3603.25|100.0|.0|15.0|24
+38|Anka Medikal|1|440.00|440.00|100.0|.0|4.0|24
+44|Liman Tıbbi Malzeme|1|17365.00|17365.00|100.0|.0|8.0|24
+45|Hilal Sağlık Ürünleri|1|4027.00|4027.00|100.0|.0|4.0|24
+39|Dicle Sağlık Ürünleri|2|3150.00|525.00|16.7|.0|8.0|29
+24|Zirve Medikal|1|1895.20|.00|.0|NULL|NULL|30
+5|Cerrahi Destek|0|NULL|NULL|NULL|NULL|NULL|NULL
+6|Başkent Sarf Malzemeleri|0|NULL|NULL|NULL|NULL|NULL|NULL
+7|Beyaz Sarf Malzemeleri|0|NULL|NULL|NULL|NULL|NULL|NULL
+8|Dicle Medikal Ticaret|0|NULL|NULL|NULL|NULL|NULL|NULL
+15|Bozdağ Medikal Dağıtım|0|NULL|NULL|NULL|NULL|NULL|NULL
+17|Mavi Sağlık Ürünleri|0|NULL|NULL|NULL|NULL|NULL|NULL
+18|Ilgaz Medikal Ticaret|0|NULL|NULL|NULL|NULL|NULL|NULL
+19|Karadeniz Medikal Ticaret|0|NULL|NULL|NULL|NULL|NULL|NULL
+20|Kapadokya Laboratuvar Sistemleri|0|NULL|NULL|NULL|NULL|NULL|NULL
+21|Kaçkar Medikal Dağıtım|0|NULL|NULL|NULL|NULL|NULL|NULL
+22|Pusula Hastane Ürünleri|0|NULL|NULL|NULL|NULL|NULL|NULL
+23|Kuzey Sağlık Ürünleri|0|NULL|NULL|NULL|NULL|NULL|NULL
+29|Erciyes Sağlık Ürünleri|0|NULL|NULL|NULL|NULL|NULL|NULL
+31|Başkent Medikal Dağıtım|0|NULL|NULL|NULL|NULL|NULL|NULL
+34|Uludağ Medikal|0|NULL|NULL|NULL|NULL|NULL|NULL
+35|Erciyes Medikal Ticaret|0|NULL|NULL|NULL|NULL|NULL|NULL
+36|Hilal Tıbbi Malzeme|0|NULL|NULL|NULL|NULL|NULL|NULL
+37|Dicle Sarf Malzemeleri|0|NULL|NULL|NULL|NULL|NULL|NULL
+41|Erciyes Medikal Dağıtım|0|NULL|NULL|NULL|NULL|NULL|NULL
+46|Beyaz Medikal Dağıtım|0|NULL|NULL|NULL|NULL|NULL|NULL
+47|Karadeniz Hastane Ürünleri|0|NULL|NULL|NULL|NULL|NULL|NULL
+48|Erciyes Medikal|0|NULL|NULL|NULL|NULL|NULL|NULL
+50|Ufuk Medikal Ticaret|0|NULL|NULL|NULL|NULL|NULL|NULL
+52|Zirve Laboratuvar Sistemleri|0|NULL|NULL|NULL|NULL|NULL|NULL
+54|Palandöken Medikal Dağıtım|0|NULL|NULL|NULL|NULL|NULL|NULL
+SupplierID|Name|Orders|OrderedValue|ReceivedValue|FillRatePct|OnTimePct|AvgDeliveryDays|PerformanceRank
+----------|----|------|------------|-------------|-----------|---------|---------------|---------------
+4|Boğaziçi Sarf|1|2500.00|2500.00|100.0|100.0|1.0|1
+25|Marmara Sarf Malzemeleri|1|4302.00|4302.00|100.0|100.0|7.0|1
+2|Ege Sağlık Ürünleri|1|420.00|280.00|66.7|100.0|7.0|3
+3|Delta Laboratuvar|1|1200.00|1200.00|100.0|.0|10.0|4
+1|Anadolu Medikal|0|NULL|NULL|NULL|NULL|NULL|NULL
+5|Cerrahi Destek|0|NULL|NULL|NULL|NULL|NULL|NULL
+6|Başkent Sarf Malzemeleri|0|NULL|NULL|NULL|NULL|NULL|NULL
+7|Beyaz Sarf Malzemeleri|0|NULL|NULL|NULL|NULL|NULL|NULL
+8|Dicle Medikal Ticaret|0|NULL|NULL|NULL|NULL|NULL|NULL
+9|Palandöken Laboratuvar Sistemleri|0|NULL|NULL|NULL|NULL|NULL|NULL
+10|Kuzey Tıbbi Malzeme|0|NULL|NULL|NULL|NULL|NULL|NULL
+11|Beyaz Hastane Ürünleri|0|NULL|NULL|NULL|NULL|NULL|NULL
+12|Başkent Medikal Ticaret|0|NULL|NULL|NULL|NULL|NULL|NULL
+13|Yıldız Medikal|0|NULL|NULL|NULL|NULL|NULL|NULL
+14|Beyaz Laboratuvar Sistemleri|0|NULL|NULL|NULL|NULL|NULL|NULL
+15|Bozdağ Medikal Dağıtım|0|NULL|NULL|NULL|NULL|NULL|NULL
+16|Zirve Hastane Ürünleri|0|NULL|NULL|NULL|NULL|NULL|NULL
+17|Mavi Sağlık Ürünleri|0|NULL|NULL|NULL|NULL|NULL|NULL
+18|Ilgaz Medikal Ticaret|0|NULL|NULL|NULL|NULL|NULL|NULL
+19|Karadeniz Medikal Ticaret|0|NULL|NULL|NULL|NULL|NULL|NULL
+20|Kapadokya Laboratuvar Sistemleri|0|NULL|NULL|NULL|NULL|NULL|NULL
+21|Kaçkar Medikal Dağıtım|0|NULL|NULL|NULL|NULL|NULL|NULL
+22|Pusula Hastane Ürünleri|0|NULL|NULL|NULL|NULL|NULL|NULL
+23|Kuzey Sağlık Ürünleri|0|NULL|NULL|NULL|NULL|NULL|NULL
+24|Zirve Medikal|0|NULL|NULL|NULL|NULL|NULL|NULL
+26|Hilal Laboratuvar Sistemleri|0|NULL|NULL|NULL|NULL|NULL|NULL
+27|Sedef Sarf Malzemeleri|0|NULL|NULL|NULL|NULL|NULL|NULL
+28|Liman Hastane Ürünleri|0|NULL|NULL|NULL|NULL|NULL|NULL
+29|Erciyes Sağlık Ürünleri|0|NULL|NULL|NULL|NULL|NULL|NULL
+30|Hilal Medikal Dağıtım|0|NULL|NULL|NULL|NULL|NULL|NULL
+31|Başkent Medikal Dağıtım|0|NULL|NULL|NULL|NULL|NULL|NULL
+32|Kuzey Medikal|0|NULL|NULL|NULL|NULL|NULL|NULL
+33|Toros Hastane Ürünleri|0|NULL|NULL|NULL|NULL|NULL|NULL
+34|Uludağ Medikal|0|NULL|NULL|NULL|NULL|NULL|NULL
+35|Erciyes Medikal Ticaret|0|NULL|NULL|NULL|NULL|NULL|NULL
+36|Hilal Tıbbi Malzeme|0|NULL|NULL|NULL|NULL|NULL|NULL
+37|Dicle Sarf Malzemeleri|0|NULL|NULL|NULL|NULL|NULL|NULL
+38|Anka Medikal|0|NULL|NULL|NULL|NULL|NULL|NULL
+39|Dicle Sağlık Ürünleri|0|NULL|NULL|NULL|NULL|NULL|NULL
+40|Zirve Medikal Ticaret|0|NULL|NULL|NULL|NULL|NULL|NULL
+41|Erciyes Medikal Dağıtım|0|NULL|NULL|NULL|NULL|NULL|NULL
+42|Simya Sarf Malzemeleri|0|NULL|NULL|NULL|NULL|NULL|NULL
+43|Uludağ Medikal Ticaret|0|NULL|NULL|NULL|NULL|NULL|NULL
+44|Liman Tıbbi Malzeme|0|NULL|NULL|NULL|NULL|NULL|NULL
+45|Hilal Sağlık Ürünleri|0|NULL|NULL|NULL|NULL|NULL|NULL
+46|Beyaz Medikal Dağıtım|0|NULL|NULL|NULL|NULL|NULL|NULL
+47|Karadeniz Hastane Ürünleri|0|NULL|NULL|NULL|NULL|NULL|NULL
+48|Erciyes Medikal|0|NULL|NULL|NULL|NULL|NULL|NULL
+49|Uludağ Hastane Ürünleri|0|NULL|NULL|NULL|NULL|NULL|NULL
+50|Ufuk Medikal Ticaret|0|NULL|NULL|NULL|NULL|NULL|NULL
+51|Kaçkar Sağlık Ürünleri|0|NULL|NULL|NULL|NULL|NULL|NULL
+52|Zirve Laboratuvar Sistemleri|0|NULL|NULL|NULL|NULL|NULL|NULL
+53|Anka Sağlık Ürünleri|0|NULL|NULL|NULL|NULL|NULL|NULL
+54|Palandöken Medikal Dağıtım|0|NULL|NULL|NULL|NULL|NULL|NULL
+55|Toros Laboratuvar Sistemleri|0|NULL|NULL|NULL|NULL|NULL|NULL
+EXPECTED ERROR: P11: @FromDate cannot be after @ToDate.
+=== P12 sp_DeviceAndProcedureReport ===
+DeviceID|DeviceType|Model|BranchID|Status|Procedures|BusyMinutes|DownDays|AvailabilityPct
+--------|----------|-----|--------|------|----------|-----------|--------|---------------
+19|ecg|MAC 2000|6|under_maintenance|0|0|12|42.9
+5|centrifuge|EBA 200|2|under_maintenance|0|0|7|66.7
+20|ultrasound|RS85|6|faulty|0|0|5|76.2
+28|ecg|CardioTouch 3000|9|under_maintenance|0|0|3|85.7
+6|other|VIO 3|3|active|3|90|0|100.0
+1|ecg|PageWriter TC50|1|active|2|30|0|100.0
+2|ultrasound|LOGIQ P9|2|active|1|30|0|100.0
+8|ultrasound|LOGIQ P9|1|active|1|30|0|100.0
+33|other|ForceTriad|10|active|1|15|0|100.0
+3|ultrasound|DC-70|3|active|0|0|0|100.0
+4|analyzer|BS-240|1|active|0|0|0|100.0
+9|other|VIO 3|1|active|0|0|0|100.0
+10|ecg|PageWriter TC50|2|active|0|0|0|100.0
+11|other|ForceTriad|2|active|0|0|0|100.0
+12|ecg|CardioTouch 3000|3|active|0|0|0|100.0
+13|ecg|PageWriter TC50|4|active|0|0|0|100.0
+14|ultrasound|DC-70|4|active|0|0|0|100.0
+15|other|VIO 3|4|active|0|0|0|100.0
+16|ecg|CardioTouch 3000|5|active|0|0|0|100.0
+17|ultrasound|DC-70|5|active|0|0|0|100.0
+18|other|ForceTriad|5|active|0|0|0|100.0
+21|other|Surgitron|6|active|0|0|0|100.0
+22|ecg|CardioTouch 3000|7|active|0|0|0|100.0
+23|ultrasound|LOGIQ P9|7|active|0|0|0|100.0
+24|other|ForceTriad|7|active|0|0|0|100.0
+25|ecg|PageWriter TC50|8|active|0|0|0|100.0
+26|ultrasound|LOGIQ P9|8|active|0|0|0|100.0
+27|other|VIO 3|8|active|0|0|0|100.0
+29|ultrasound|RS85|9|active|0|0|0|100.0
+30|other|ForceTriad|9|active|0|0|0|100.0
+31|ecg|PageWriter TC50|10|active|0|0|0|100.0
+32|ultrasound|DC-70|10|active|0|0|0|100.0
+34|ecg|PageWriter TC50|11|active|0|0|0|100.0
+35|ultrasound|DC-70|11|active|0|0|0|100.0
+36|other|VIO 3|11|active|0|0|0|100.0
+37|ecg|PageWriter TC50|12|active|0|0|0|100.0
+38|ultrasound|Affiniti 50|12|active|0|0|0|100.0
+39|other|VIO 3|12|active|0|0|0|100.0
+40|ecg|PageWriter TC50|13|active|0|0|0|100.0
+41|ultrasound|RS85|13|active|0|0|0|100.0
+42|other|VIO 3|13|active|0|0|0|100.0
+43|ecg|PageWriter TC50|14|active|0|0|0|100.0
+44|ultrasound|Affiniti 50|14|active|0|0|0|100.0
+45|other|Surgitron|14|active|0|0|0|100.0
+46|ecg|CardioTouch 3000|15|active|0|0|0|100.0
+47|ultrasound|DC-70|15|active|0|0|0|100.0
+48|other|VIO 3|15|active|0|0|0|100.0
+ServiceID|Name|CurrentPrice|MaterialCostPerUse|TimesPerformed|TotalMaterialCost|MarginPerUse
+---------|----|------------|------------------|--------------|-----------------|------------
+12|Minor skin excision|3000.00|103.90|1|103.90|2896.10
+9|ECG|600.00|51.10|2|102.20|548.90
+38|Cryotherapy|900.00|32.40|2|64.80|867.60
+37|Skin biopsy|2400.00|52.55|1|52.55|2347.45
+10|Abdominal ultrasound|1400.00|15.00|1|15.00|1385.00
+33|Echocardiography|2200.00|12.25|1|12.25|2187.75
+11|Neck ultrasound|1100.00|12.25|0|.00|1087.75
+13|Wound suturing|1800.00|111.00|0|.00|1689.00
+32|Holter ECG (24 h)|1800.00|53.00|0|.00|1747.00
+34|Thyroid ultrasound|1200.00|12.25|0|.00|1187.75
+35|Pelvic ultrasound|1300.00|12.25|0|.00|1287.75
+36|Carotid Doppler ultrasound|1700.00|12.25|0|.00|1687.75
+39|Joint injection|1600.00|44.50|0|.00|1555.50
+40|Ingrown nail surgery|2000.00|37.50|0|.00|1962.50
+41|Abscess drainage|1500.00|26.30|0|.00|1473.70
+EXPECTED ERROR: P12: give a valid date range (@FromDate <= @ToDate).
+=== F1 fn_Age ===
+OneDayOld_Expect0|DayBeforeBirthday_Expect25|OnBirthday_Expect26|LeapDayBorn_Expect18|NullInput_ExpectNull
+-----------------|--------------------------|-------------------|--------------------|--------------------
+0|25|26|18|NULL
+
+(1 rows affected)
+PatientID|FirstName|BirthDate|Age
+---------|---------|---------|---
+1|Ali|1968-04-12|58
+2|Merve|1985-09-23|41
+3|Can|2018-03-05|8
+4|Defne|2020-07-19|6
+5|Hüseyin|1955-11-30|71
+
+(5 rows affected)
+=== F2 fn_PatientHistory ===
+ExaminationID|RecordDate|RecordType|Title|Detail|Flag
+-------------|----------|----------|-----|------|----
+1|2026-11-30 09:04:00.0000000|diagnosis|E78.5|secondary|NULL
+1|2026-11-30 09:04:00.0000000|diagnosis|I10|primary|NULL
+1|2026-11-30 09:04:00.0000000|examination|Headache and high blood pressure at home|Blood pressure 155/95, regular heart rhythm|NULL
+1|2026-11-30 09:04:00.0000000|prescription|Amlodipine|5 mg, Once a day, 30 days|NULL
+1|2026-11-30 09:04:00.0000000|prescription|Atorvastatin|20 mg, Once a day, 30 days|NULL
+1|2026-11-30 10:30:00.0000000|invoice|Invoice 1|total 2450.00, patient share 455.00|NULL
+1|2026-11-30 15:10:00.0000000|lab result|Fasting glucose|95.00 mg/dL|NULL
+1|2026-11-30 15:10:00.0000000|lab result|Total cholesterol|232.00 mg/dL|HIGH
+
+(8 rows affected)
+RecordDate|Title|Detail|Flag
+----------|-----|------|----
+2026-11-30 15:10:00.0000000|Total cholesterol|232.00 mg/dL|HIGH
+
+(1 rows affected)
+RecordDate|Title|Detail|Flag
+----------|-----|------|----
+2026-12-01 16:20:00.0000000|Hemoglobin|10.90 g/dL|LOW
+
+(1 rows affected)
+=== F3 fn_FreeSlots ===
+ScheduleID|BranchID|SlotStart|SlotEnd
+----------|--------|---------|-------
+5|3|2026-12-11 10:00:00.0000000|2026-12-11 10:30:00.0000000
+5|3|2026-12-11 10:30:00.0000000|2026-12-11 11:00:00.0000000
+5|3|2026-12-11 11:30:00.0000000|2026-12-11 12:00:00.0000000
+5|3|2026-12-11 12:00:00.0000000|2026-12-11 12:30:00.0000000
+5|3|2026-12-11 12:30:00.0000000|2026-12-11 13:00:00.0000000
+5|3|2026-12-11 13:00:00.0000000|2026-12-11 13:30:00.0000000
+5|3|2026-12-11 13:30:00.0000000|2026-12-11 14:00:00.0000000
+5|3|2026-12-11 14:00:00.0000000|2026-12-11 14:30:00.0000000
+5|3|2026-12-11 14:30:00.0000000|2026-12-11 15:00:00.0000000
+5|3|2026-12-11 15:00:00.0000000|2026-12-11 15:30:00.0000000
+5|3|2026-12-11 15:30:00.0000000|2026-12-11 16:00:00.0000000
+
+(11 rows affected)
+BookedSlot_Expect0|DoctorOnLeave_Expect0|ScheduleExpired_Expect0|NotADoctor_Expect0
+------------------|---------------------|-----------------------|------------------
+0|0|0|0
+
+(1 rows affected)
+=== I1 IX_Appointment_ScheduleID_Start ===
+AppointmentID|AppointmentStart
+-------------|----------------
+2|2026-12-07 09:20:00.0000000
+
+(1 rows affected)
+Table 'Appointment'. Scan count 1, logical reads 6, physical reads 0, page server reads 0, read-ahead reads 0, page server read-ahead reads 0, lob logical reads 0, lob physical reads 0, lob page server reads 0, lob read-ahead reads 0, lob page server read-ahead reads 0.
+AppointmentID|AppointmentStart
+-------------|----------------
+2|2026-12-07 09:20:00.0000000
+
+(1 rows affected)
+Table 'Appointment'. Scan count 1, logical reads 2, physical reads 0, page server reads 0, read-ahead reads 0, page server read-ahead reads 0, lob logical reads 0, lob physical reads 0, lob page server reads 0, lob read-ahead reads 0, lob page server read-ahead reads 0.
+=== I2 IX_Appointment_Start_Covering ===
+AppointmentStart|Status|PatientID|ScheduleID
+----------------|------|---------|----------
+2026-12-07 09:20:00.0000000|completed|5|1
+2026-12-01 09:15:00.0000000|completed|3|3
+2026-12-04 10:30:00.0000000|completed|2|5
+2026-12-02 13:20:00.0000000|cancelled|6|2
+2026-12-02 16:40:00.0000000|completed|42|2
+2026-12-04 15:00:00.0000000|cancelled|43|5
+2026-12-02 09:00:00.0000000|cancelled|29|12
+2026-12-02 11:20:00.0000000|completed|29|12
+2026-12-01 16:00:00.0000000|completed|37|15
+2026-12-07 09:20:00.0000000|completed|23|18
+2026-12-07 12:40:00.0000000|completed|17|18
+2026-12-07 14:40:00.0000000|no_show|50|21
+2026-12-07 17:20:00.0000000|completed|13|21
+2026-12-01 10:15:00.0000000|cancelled|51|22
+2026-12-04 16:45:00.0000000|completed|51|24
+2026-12-04 11:20:00.0000000|completed|33|29
+2026-12-01 16:30:00.0000000|no_show|64|31
+2026-12-02 11:00:00.0000000|completed|29|12
+
+(18 rows affected)
+Table 'Appointment'. Scan count 1, logical reads 6, physical reads 0, page server reads 0, read-ahead reads 0, page server read-ahead reads 0, lob logical reads 0, lob physical reads 0, lob page server reads 0, lob read-ahead reads 0, lob page server read-ahead reads 0.
+AppointmentStart|Status|PatientID|ScheduleID
+----------------|------|---------|----------
+2026-12-01 09:15:00.0000000|completed|3|3
+2026-12-01 10:15:00.0000000|cancelled|51|22
+2026-12-01 16:00:00.0000000|completed|37|15
+2026-12-01 16:30:00.0000000|no_show|64|31
+2026-12-02 09:00:00.0000000|cancelled|29|12
+2026-12-02 11:00:00.0000000|completed|29|12
+2026-12-02 11:20:00.0000000|completed|29|12
+2026-12-02 13:20:00.0000000|cancelled|6|2
+2026-12-02 16:40:00.0000000|completed|42|2
+2026-12-04 10:30:00.0000000|completed|2|5
+2026-12-04 11:20:00.0000000|completed|33|29
+2026-12-04 15:00:00.0000000|cancelled|43|5
+2026-12-04 16:45:00.0000000|completed|51|24
+2026-12-07 09:20:00.0000000|completed|5|1
+2026-12-07 09:20:00.0000000|completed|23|18
+2026-12-07 12:40:00.0000000|completed|17|18
+2026-12-07 14:40:00.0000000|no_show|50|21
+2026-12-07 17:20:00.0000000|completed|13|21
+
+(18 rows affected)
+Table 'Appointment'. Scan count 1, logical reads 2, physical reads 0, page server reads 0, read-ahead reads 0, page server read-ahead reads 0, lob logical reads 0, lob physical reads 0, lob page server reads 0, lob read-ahead reads 0, lob page server read-ahead reads 0.
+=== I3 UX_ExaminationDiagnosis ===
+DiagnosisCode|IsPrimary
+-------------|---------
+E78.5|0
+I10|1
+
+(2 rows affected)
+
+(0 rows affected)
+EXPECTED ERROR: Cannot insert duplicate key row in object 'dbo.ExaminationDiagnosis' with unique index 'UX_ExaminationDiagnosis'. The duplicate key value is (1).
+PrimaryDiagnoses_Expect1
+------------------------
+1
+
+(1 rows affected)
+
+(1 rows affected)
+DiagnosisCode|IsPrimary
+-------------|---------
+E78.5|0
+I10|1
+R51|0
+
+(3 rows affected)
+=== I4 IX_InvoicePayment_InvoiceID ===
+Paid
+----
+253.00
+
+(1 rows affected)
+Table 'InvoicePayment'. Scan count 1, logical reads 4, physical reads 0, page server reads 0, read-ahead reads 0, page server read-ahead reads 0, lob logical reads 0, lob physical reads 0, lob page server reads 0, lob read-ahead reads 0, lob page server read-ahead reads 0.
+Paid
+----
+253.00
+
+(1 rows affected)
+Table 'InvoicePayment'. Scan count 1, logical reads 2, physical reads 0, page server reads 0, read-ahead reads 0, page server read-ahead reads 0, lob logical reads 0, lob physical reads 0, lob page server reads 0, lob read-ahead reads 0, lob page server read-ahead reads 0.
+=== I5 IX_Appointment_PatientID ===
+AppointmentID
+-------------
+1
+
+(1 rows affected)
+Table 'Appointment'. Scan count 1, logical reads 4, physical reads 0, page server reads 0, read-ahead reads 0, page server read-ahead reads 0, lob logical reads 0, lob physical reads 0, lob page server reads 0, lob read-ahead reads 0, lob page server read-ahead reads 0.
+AppointmentID
+-------------
+1
+
+(1 rows affected)
+Table 'Appointment'. Scan count 1, logical reads 2, physical reads 0, page server reads 0, read-ahead reads 0, page server read-ahead reads 0, lob logical reads 0, lob physical reads 0, lob page server reads 0, lob read-ahead reads 0, lob page server read-ahead reads 0.
+=== R1 roles: one allowed and denied actions per role ===
+--- Role_Receptionist ---
+PatientID|IdentityNo|FirstName|LastName
+---------|----------|---------|--------
+1|146******55|Ali|Yıldırım
+2|365******77|Merve|Aksoy
+3|702******93|Can|Polat
+
+(3 rows affected)
+AppointmentID|AppointmentStart|Status|Patient|Doctor|Branch
+-------------|----------------|------|-------|------|------
+267|2026-09-02 10:00:00.0000000|completed|Ali Uçar|Prof. Dr. Abdullah Altun|Karşıyaka
+44|2026-09-03 09:45:00.0000000|completed|Alper Yüksel|Uzm. Dr. Elif Demir|Beşiktaş
+45|2026-09-03 11:15:00.0000000|completed|Alper Yüksel|Uzm. Dr. Elif Demir|Beşiktaş
+EXPECTED ERROR: The SELECT permission was denied on the column 'IdentityNo' of the object 'Patient', database 'CSE3055_150123002', schema 'dbo'.
+EXPECTED ERROR: The SELECT permission was denied on the object 'fn_PatientHistory', database 'CSE3055_150123002', schema 'dbo'.
+PostponeByProcedure_Expect0
+---------------------------
+0
+
+(1 rows affected)
+
+(0 rows affected)
+EXPECTED ERROR: The UPDATE permission was denied on the object 'Appointment', database 'CSE3055_150123002', schema 'dbo'.
+--- Role_Doctor ---
+RecordType|Title|Detail|Flag
+----------|-----|------|----
+diagnosis|E78.5|secondary|NULL
+diagnosis|I10|primary|NULL
+examination|Headache and high blood pressure at home|Blood pressure 155/95, regular heart rhythm|NULL
+prescription|Amlodipine|5 mg, Once a day, 30 days|NULL
+prescription|Atorvastatin|20 mg, Once a day, 30 days|NULL
+invoice|Invoice 1|total 2450.00, patient share 455.00|NULL
+lab result|Fasting glucose|95.00 mg/dL|NULL
+lab result|Total cholesterol|232.00 mg/dL|HIGH
+
+(8 rows affected)
+EXPECTED ERROR: The EXECUTE permission was denied on the object 'sp_IssueInvoice', database 'CSE3055_150123002', schema 'dbo'.
+EXPECTED ERROR: The SELECT permission was denied on the object 'vw_InvoiceBalance', database 'CSE3055_150123002', schema 'dbo'.
+--- Role_ClinicManager ---
+Month|Branch|Specialty|Invoices|Revenue|InsurerPart|PatientPart
+-----|------|---------|--------|-------|-----------|-----------
+TOTAL|All branches|All specialties|231|404980.00|269451.00|135529.00
+
+(1 rows affected)
+CompanyID|Insurer|Invoices|NotSubmitted|InsurerShare|PaidByInsurer|Receivable
+---------|-------|--------|------------|------------|-------------|----------
+1|SGK|18|0|36153.00|24496.00|11657.00
+EXPECTED ERROR: The SELECT permission was denied on the object 'UserAccount', database 'CSE3055_150123002', schema 'dbo'.
+--- Role_App ---
+
+(1 rows affected)
+RecordID|Operation
+--------|---------
+9|UPDATE
+
+(1 rows affected)
+
+(0 rows affected)
+EXPECTED ERROR: The DELETE permission was denied on the object 'Patient', database 'CSE3055_150123002', schema 'dbo'.
+
+(0 rows affected)
+EXPECTED ERROR: The UPDATE permission was denied on the object 'AuditLog', database 'CSE3055_150123002', schema 'dbo'.
+CurrentUser_ExpectDbo
+---------------------
+dbo
+
+(1 rows affected)
+=== C1 BR-27 date orderings (CK_StaffLeave_EndAfterStart, CK_DoctorSchedule_ValidDates, CK_InsurancePolicy_ValidDates) ===
+
+(0 rows affected)
+EXPECTED ERROR: The INSERT statement conflicted with the CHECK constraint "CK_StaffLeave_EndAfterStart". The conflict occurred in database "CSE3055_150123002", table "dbo.StaffLeave".
+
+(0 rows affected)
+EXPECTED ERROR: The UPDATE statement conflicted with the CHECK constraint "CK_DoctorSchedule_ValidDates". The conflict occurred in database "CSE3055_150123002", table "dbo.DoctorSchedule".
+
+(0 rows affected)
+EXPECTED ERROR: The UPDATE statement conflicted with the CHECK constraint "CK_InsurancePolicy_ValidDates". The conflict occurred in database "CSE3055_150123002", table "dbo.InsurancePolicy".
+WrongLeaves_Expect0|WrongPolicies_Expect0|WrongSchedules_Expect0
+-------------------|---------------------|----------------------
+0|0|0
+
+(1 rows affected)
+=== C2 BR-16 sending and receiving branch are different (CK_StockTransfer_DifferentBranches) ===
+
+(0 rows affected)
+EXPECTED ERROR: The INSERT statement conflicted with the CHECK constraint "CK_StockTransfer_DifferentBranches". The conflict occurred in database "CSE3055_150123002", table "dbo.StockTransfer".
+SameBranchTransfers_Expect0
+---------------------------
+0
+
+(1 rows affected)
+=== C3 BR-17, BR-18 no double booking, inside the schedule, not on leave (P1 with F3) ===
+AppointmentsBefore
+------------------
+342
+
+(1 rows affected)
+OutsideWorkingHours_Expect2
+---------------------------
+2
+
+(1 rows affected)
+
+(1 rows affected)
+DoctorOnLeave_Expect2
+---------------------
+2
+
+(1 rows affected)
+
+(1 rows affected)
+
+(1 rows affected)
+FirstBooking_Expect0
+--------------------
+0
+
+(1 rows affected)
+DoubleBooking_Expect2
+---------------------
+2
+
+(1 rows affected)
+
+(1 rows affected)
+AppointmentsAfter_Same
+----------------------
+342
+
+(1 rows affected)
+=== C4 BR-23 one primary diagnosis per examination (UX_ExaminationDiagnosis) ===
+
+(0 rows affected)
+EXPECTED ERROR: Cannot insert duplicate key row in object 'dbo.ExaminationDiagnosis' with unique index 'UX_ExaminationDiagnosis'. The duplicate key value is (1).
+PrimaryDiagnoses_Expect1
+------------------------
+1
+
+(1 rows affected)
+=== C5 BR-26 payments cannot exceed the patient share (T3) ===
+
+(0 rows affected)
+EXPECTED ERROR: BR-26: total payments of an invoice cannot exceed the patient share.
+PatientShare|Paid|Remaining_Expect0
+------------|----|-----------------
+455.00|455.00|.00
+
+(1 rows affected)
+=== C6 BR-28 a branch cannot send more than it has, stock is never negative (P5, CK_BranchStock_PosQuantity) ===
+StockBefore
+-----------
+2000.00
+
+(1 rows affected)
+
+(1 rows affected)
+
+(1 rows affected)
+EXPECTED ERROR: P5: not enough stock in the source branch.
+
+(1 rows affected)
+
+(0 rows affected)
+EXPECTED ERROR: The UPDATE statement conflicted with the CHECK constraint "CK_BranchStock_PosQuantity". The conflict occurred in database "CSE3055_150123002", table "dbo.BranchStock", column 'QuantityOnHand'.
+StockAfter_Same
+---------------
+2000.00
+
+(1 rows affected)
+##### 99_summary
+=== SUMMARY: object counts ===
+Tables|Views|Triggers|InsteadOfTriggers|Procedures|ScalarFunctions|TableFunctions
+------|-----|--------|-----------------|----------|---------------|--------------
+39|8|12|1|12|1|2
+PrimaryKeys|CompositePKs|UniqueConstraints|ForeignKeys|CheckConstraints|DefaultConstraints|IdentityColumns|ComputedColumns|PersistedComputed
+-----------|------------|-----------------|-----------|----------------|------------------|---------------|---------------|-----------------
+39|20|10|57|71|10|10|2|1
+NonClusteredIndexes|FilteredIndexes|CoveringIndexes|IndexedViewIndexes|Roles|UnnamedConstraints
+-------------------|---------------|---------------|------------------|-----|------------------
+9|5|2|1|4|0
+=== SUMMARY: rows per table ===
+TableName|Rows
+---------|----
+dbo.Appointment|342
+dbo.AuditLog|2
+dbo.Branch|15
+dbo.BranchStock|125
+dbo.Coverage|225
+dbo.Device|51
+dbo.DeviceMaintenance|58
+dbo.DoctorSchedule|32
+dbo.Examination|231
+dbo.ExaminationDiagnosis|393
+dbo.ExaminationPrescription|226
+dbo.InsuranceCompany|15
+dbo.InsurancePolicy|84
+dbo.Invoice|231
+dbo.InvoiceLine|524
+dbo.InvoicePayment|247
+dbo.Item|58
+dbo.LabRequest|245
+dbo.LabTest|16
+dbo.Patient|68
+dbo.PatientAllergy|21
+dbo.PatientChronicCondition|15
+dbo.PatientPhone|77
+dbo.Procedure|58
+dbo.ProcedureType|15
+dbo.PurchaseOrder|45
+dbo.PurchaseOrderLine|63
+dbo.Room|63
+dbo.Service|41
+dbo.ServiceItem|85
+dbo.Staff|54
+dbo.StaffLeave|17
+dbo.StaffPhone|54
+dbo.StockTransfer|20
+dbo.StockTransferItem|34
+dbo.Supplier|55
+dbo.SupplierItem|79
+dbo.SupplierPhone|76
+dbo.UserAccount|69
+TotalRows
+---------
+4129
+=== SUMMARY: end ===
+##### CSE3055 PS3 run finished: 2026-12-23 20:14:45

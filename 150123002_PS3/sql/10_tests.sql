@@ -29,6 +29,36 @@ SELECT Branch, Item, QuantityOnHand, CriticalLevel, Supplier, UnitPrice
 FROM dbo.vw_CriticalStock WHERE NeedsOrder = 1 AND PriceRank = 1 ORDER BY BranchID;
 GO
 
+PRINT '=== V3 vw_MonthlyIncome ===';
+SELECT TOP (10) * FROM dbo.vw_MonthlyIncome ORDER BY [Month], Branch, Specialty;
+SELECT COUNT(*) AS TotalRows FROM dbo.vw_MonthlyIncome;
+-- ROLLUP rows: total of every month and the grand total
+SELECT [Month], Invoices, Revenue, InsurerPart, PatientPart
+FROM dbo.vw_MonthlyIncome WHERE Branch = N'All branches' ORDER BY [Month];
+-- check: the grand total equals the sum of all invoice lines
+SELECT Revenue AS ViewTotal, (SELECT SUM(Quantity * UnitPrice) FROM dbo.InvoiceLine) AS DirectTotal
+FROM dbo.vw_MonthlyIncome WHERE [Month] = 'TOTAL';
+GO
+
+PRINT '=== V4 vw_InvoiceTotals ===';
+SELECT TOP (10) * FROM dbo.vw_InvoiceTotals ORDER BY InvoiceID;
+SELECT COUNT(*) AS TotalRows FROM dbo.vw_InvoiceTotals;
+-- the view is stored: it has a unique clustered index
+SELECT name, type_desc, is_unique FROM sys.indexes WHERE object_id = OBJECT_ID('dbo.vw_InvoiceTotals');
+-- check: stored totals equal the totals calculated from the lines
+SELECT COUNT(*) AS WrongTotals_Expect0
+FROM dbo.vw_InvoiceTotals v WITH (NOEXPAND)
+JOIN (SELECT InvoiceID, SUM(Quantity * UnitPrice) AS Total, SUM(PatientShare) AS PatientTotal
+	  FROM dbo.InvoiceLine GROUP BY InvoiceID) d ON d.InvoiceID = v.InvoiceID
+WHERE v.Total <> d.Total OR v.PatientTotal <> d.PatientTotal;
+-- SQL Server updates the stored totals when a line is added
+BEGIN TRAN;
+	SELECT InvoiceID, LineCount, Total FROM dbo.vw_InvoiceTotals WITH (NOEXPAND) WHERE InvoiceID = 5;   -- before
+	INSERT INTO dbo.InvoiceLine (InvoiceID, ServiceID, Quantity, UnitPrice, InsurerShare) VALUES (5, 4, 2, 150.00, 0);
+	SELECT InvoiceID, LineCount, Total FROM dbo.vw_InvoiceTotals WITH (NOEXPAND) WHERE InvoiceID = 5;   -- after: +1 line, +300.00
+ROLLBACK;
+GO
+
 PRINT '=== V5 vw_InsurersCoveringAllLabTests ===';
 SELECT TOP (10) * FROM dbo.vw_InsurersCoveringAllLabTests ORDER BY CompanyID;
 SELECT COUNT(*) AS TotalRows FROM dbo.vw_InsurersCoveringAllLabTests;
@@ -49,6 +79,35 @@ BEGIN TRAN;
 	UPDATE dbo.Coverage SET CoveragePercent = 0 WHERE CompanyID = 1 AND ServiceID = 8;
 	SELECT CompanyID, Name, LabTestsCovered FROM dbo.vw_InsurersCoveringAllLabTests;   -- Marmara only
 ROLLBACK;
+GO
+
+PRINT '=== V6 vw_PatientsWoIdNo ===';
+SELECT TOP (10) * FROM dbo.vw_PatientsWoIdNo ORDER BY PatientID;
+SELECT COUNT(*) AS TotalRows FROM dbo.vw_PatientsWoIdNo;
+-- check: no real identity number is visible
+SELECT COUNT(*) AS UnmaskedIds_Expect0
+FROM dbo.vw_PatientsWoIdNo v
+JOIN dbo.Patient p ON p.PatientID = v.PatientID
+WHERE v.IdentityNo = p.IdentityNo OR v.IdentityNo NOT LIKE '%******%';
+GO
+
+PRINT '=== V7 vw_RescheduledAppointmentsChain ===';
+SELECT TOP (10) * FROM dbo.vw_RescheduledAppointmentsChain ORDER BY FirstAppointmentID, Level;
+SELECT COUNT(*) AS TotalRows FROM dbo.vw_RescheduledAppointmentsChain;
+-- longest chain: 7 > 8 > 9
+SELECT TOP (1) Path, Level FROM dbo.vw_RescheduledAppointmentsChain ORDER BY Level DESC, AppointmentID;
+-- check: every rescheduled appointment is in the view (Level 0 = first appointment of a chain)
+SELECT (SELECT COUNT(*) FROM dbo.vw_RescheduledAppointmentsChain WHERE Level > 0) AS ViewRescheduled,
+	   (SELECT COUNT(*) FROM dbo.Appointment WHERE RescheduledFromID IS NOT NULL) AS DirectRescheduled;
+GO
+
+PRINT '=== V8 vw_BranchAppointmentsSummary ===';
+SELECT TOP (10) * FROM dbo.vw_BranchAppointmentsSummary ORDER BY NoShowPercentage DESC, BranchID;
+SELECT COUNT(*) AS TotalRows FROM dbo.vw_BranchAppointmentsSummary;
+-- check: the four status columns add up to all appointments
+SELECT SUM(Scheduled + Completed + Cancelled + NoShow) AS ViewAppointments,
+	   (SELECT COUNT(*) FROM dbo.Appointment) AS DirectAppointments
+FROM dbo.vw_BranchAppointmentsSummary;
 GO
 
 /* ---------- Triggers: before -> multi-row statement -> after (+ violation) ---------- */
@@ -104,16 +163,258 @@ BEGIN TRAN;
 ROLLBACK;
 GO
 
-/* ---------- Procedures: before -> EXEC -> after; failing call shows rollback ---------- */
-PRINT '=== P1 sp_Example ===';
--- SELECT ... ;                                   -- state before
--- EXEC dbo.sp_Example @CustomerID = 12, @Qty = 3;
--- SELECT ... ;                                   -- state after
--- BEGIN TRY EXEC dbo.sp_Example @CustomerID = 12, @Qty = 9999; END TRY
--- BEGIN CATCH PRINT 'EXPECTED ERROR: ' + ERROR_MESSAGE(); END CATCH
--- SELECT ... ;                                   -- unchanged = rolled back
+PRINT '=== T4 tr_IncrementStockOnDelivery ===';
+BEGIN TRAN;   -- rolled back so later tests see the original stock
+	SELECT BranchID, ItemID, QuantityOnHand FROM dbo.BranchStock
+	WHERE (BranchID = 2 AND ItemID = 5) OR (BranchID = 1 AND ItemID = 7);             -- before
+	SELECT PurchaseOrderID, ItemID, OrderedQty, ReceivedQty FROM dbo.PurchaseOrderLine
+	WHERE (PurchaseOrderID = 3 AND ItemID = 5) OR (PurchaseOrderID = 4 AND ItemID = 7);
+	-- 2 lines of 2 orders in one statement: 500 more of item 5, 200 of item 7
+	UPDATE dbo.PurchaseOrderLine SET ReceivedQty = OrderedQty, ReceivedAt = SYSDATETIME()
+	WHERE (PurchaseOrderID = 3 AND ItemID = 5) OR (PurchaseOrderID = 4 AND ItemID = 7);
+	SELECT BranchID, ItemID, QuantityOnHand FROM dbo.BranchStock
+	WHERE (BranchID = 2 AND ItemID = 5) OR (BranchID = 1 AND ItemID = 7);             -- after: +500 and +200
+	-- a change that is not a delivery leaves the stock as it is
+	UPDATE dbo.PurchaseOrderLine SET UnitPrice = UnitPrice + 1 WHERE PurchaseOrderID IN (3, 4);
+	SELECT BranchID, ItemID, QuantityOnHand FROM dbo.BranchStock
+	WHERE (BranchID = 2 AND ItemID = 5) OR (BranchID = 1 AND ItemID = 7);             -- same as above
+ROLLBACK;
 GO
 
+PRINT '=== T5 tr_SoftDeleteStaff ===';
+BEGIN TRAN;
+	SELECT StaffID, FirstName, LastName, IsActive FROM dbo.Staff WHERE StaffID IN (3, 4);   -- before: active
+	DELETE FROM dbo.Staff WHERE StaffID IN (3, 4);                                          -- 2 rows in one statement
+	SELECT StaffID, FirstName, LastName, IsActive FROM dbo.Staff WHERE StaffID IN (3, 4);   -- after: still there, IsActive = 0
+	-- an inactive doctor has no free slots any more
+	SELECT COUNT(*) AS FreeSlots_Expect0 FROM dbo.fn_FreeSlots(3, '2026-12-11', '2026-12-11');
+ROLLBACK;
+GO
+
+/* T6-T12: every block has one violating statement and one valid multi-row statement (rolled back) */
+PRINT '=== T6 tr_Appointment_ValidSlot ===';
+-- schedule 5 = doctor 3, Friday 10:00-16:00, 30 min slots; 2027-01-22 10:00 is already booked
+BEGIN TRY
+	INSERT INTO dbo.Appointment (AppointmentStart, BookedAt, Channel, PatientID, ScheduleID) VALUES
+	('2027-01-22T10:30:00', '2026-12-20', 'phone', 1, 5),
+	('2027-01-22T03:00:00', '2026-12-20', 'phone', 2, 5);     -- outside the working hours -> both rejected
+END TRY
+BEGIN CATCH PRINT 'EXPECTED ERROR: ' + ERROR_MESSAGE(); END CATCH
+BEGIN TRY
+	INSERT INTO dbo.Appointment (AppointmentStart, BookedAt, Channel, PatientID, ScheduleID) VALUES
+	('2027-01-22T10:00:00', '2026-12-20', 'phone', 1, 5);     -- double booking
+END TRY
+BEGIN CATCH PRINT 'EXPECTED ERROR: ' + ERROR_MESSAGE(); END CATCH
+SELECT COUNT(*) AS NewAppointments_Expect0 FROM dbo.Appointment WHERE ScheduleID = 5 AND BookedAt = '2026-12-20';
+GO
+BEGIN TRAN;
+	INSERT INTO dbo.Appointment (AppointmentStart, BookedAt, Channel, PatientID, ScheduleID) VALUES
+	('2027-01-22T10:30:00', '2026-12-20', 'phone', 1, 5),
+	('2027-01-22T11:00:00', '2026-12-20', 'phone', 2, 5);
+	SELECT COUNT(*) AS NewAppointments_Expect2 FROM dbo.Appointment WHERE ScheduleID = 5 AND BookedAt = '2026-12-20';
+ROLLBACK;
+GO
+
+PRINT '=== T7 tr_DoctorSchedule_OnlyDoctors ===';
+SELECT ScheduleID, StaffID FROM dbo.DoctorSchedule WHERE ScheduleID IN (1, 2);          -- before
+BEGIN TRY UPDATE dbo.DoctorSchedule SET StaffID = 4 WHERE ScheduleID IN (1, 2); END TRY -- 4 is a receptionist
+BEGIN CATCH PRINT 'EXPECTED ERROR: ' + ERROR_MESSAGE(); END CATCH
+SELECT ScheduleID, StaffID FROM dbo.DoctorSchedule WHERE ScheduleID IN (1, 2);          -- unchanged
+BEGIN TRAN;
+	UPDATE dbo.DoctorSchedule SET StaffID = 2 WHERE ScheduleID IN (1, 2);               -- 2 is a doctor
+	SELECT ScheduleID, StaffID FROM dbo.DoctorSchedule WHERE ScheduleID IN (1, 2);
+ROLLBACK;
+GO
+
+PRINT '=== T8 tr_Branch_ManagerWorksThere ===';
+SELECT BranchID, ManagerStaffID FROM dbo.Branch WHERE BranchID IN (1, 2);               -- before
+-- the managers of branches 1 and 2 change places: they do not work there
+BEGIN TRY
+	UPDATE b SET ManagerStaffID = o.ManagerStaffID
+	FROM dbo.Branch b JOIN dbo.Branch o ON o.BranchID = 3 - b.BranchID WHERE b.BranchID IN (1, 2);
+END TRY
+BEGIN CATCH PRINT 'EXPECTED ERROR: ' + ERROR_MESSAGE(); END CATCH
+SELECT BranchID, ManagerStaffID FROM dbo.Branch WHERE BranchID IN (1, 2);               -- unchanged
+BEGIN TRAN;
+	UPDATE dbo.Branch SET ManagerStaffID = NULL WHERE BranchID IN (1, 2);
+	UPDATE b SET ManagerStaffID = s.StaffID
+	FROM dbo.Branch b JOIN dbo.Staff s ON s.BranchID = b.BranchID AND s.StaffType = 'clinic_manager'
+	WHERE b.BranchID IN (1, 2);                                                         -- their own managers
+	SELECT BranchID, ManagerStaffID FROM dbo.Branch WHERE BranchID IN (1, 2);
+ROLLBACK;
+GO
+
+PRINT '=== T9 tr_Procedure_RoomAndDevice ===';
+SELECT ProcedureID, BranchID, RoomNo, DeviceID FROM dbo.[Procedure] WHERE ProcedureID IN (1, 2);   -- before
+-- ECG procedures cannot use device 2, which is in another branch
+BEGIN TRY UPDATE dbo.[Procedure] SET DeviceID = 2 WHERE ProcedureID IN (1, 2); END TRY
+BEGIN CATCH PRINT 'EXPECTED ERROR: ' + ERROR_MESSAGE(); END CATCH
+-- wrong room type: any room of branch 1 that is not an ECG room
+BEGIN TRY
+	UPDATE dbo.[Procedure] SET RoomNo = (SELECT MIN(RoomNo) FROM dbo.Room WHERE BranchID = 1 AND RoomType <> 'ecg')
+	WHERE ProcedureID = 1;
+END TRY
+BEGIN CATCH PRINT 'EXPECTED ERROR: ' + ERROR_MESSAGE(); END CATCH
+SELECT ProcedureID, BranchID, RoomNo, DeviceID FROM dbo.[Procedure] WHERE ProcedureID IN (1, 2);   -- unchanged
+BEGIN TRAN;
+	INSERT INTO dbo.[Procedure] (ScheduledStart, ScheduledEnd, ServiceID, ExaminationID, BranchID, RoomNo, DeviceID, PerformedByStaffID)
+	SELECT DATEADD(year, 1, ScheduledStart), DATEADD(year, 1, ScheduledEnd), ServiceID, ExaminationID, BranchID, RoomNo, DeviceID, PerformedByStaffID
+	FROM dbo.[Procedure] WHERE ProcedureID IN (1, 2);
+	SELECT @@ROWCOUNT AS ValidRows_Expect2;
+ROLLBACK;
+GO
+
+PRINT '=== T10 tr_Invoice_ValidPolicy ===';
+SELECT InvoiceID, CompanyID FROM dbo.Invoice WHERE InvoiceID IN (1, 2);                 -- before: SGK
+BEGIN TRY UPDATE dbo.Invoice SET CompanyID = 7 WHERE InvoiceID IN (1, 2); END TRY       -- no policy with insurer 7
+BEGIN CATCH PRINT 'EXPECTED ERROR: ' + ERROR_MESSAGE(); END CATCH
+SELECT InvoiceID, CompanyID FROM dbo.Invoice WHERE InvoiceID IN (1, 2);                 -- unchanged
+BEGIN TRAN;
+	UPDATE dbo.Invoice SET CompanyID = NULL, ClaimStatus = NULL WHERE InvoiceID IN (1, 2);
+	UPDATE dbo.Invoice SET CompanyID = 1, ClaimStatus = 'submitted' WHERE InvoiceID IN (1, 2);   -- valid policies
+	SELECT InvoiceID, CompanyID, ClaimStatus FROM dbo.Invoice WHERE InvoiceID IN (1, 2);
+ROLLBACK;
+GO
+
+PRINT '=== T11 tr_ProcedureType_NotLabTest ===';
+BEGIN TRY
+	INSERT INTO dbo.ProcedureType (ServiceID, DurationMinutes, RequiredRoomType) VALUES
+	(1, 20, 'consultation'), (4, 10, 'laboratory');                                     -- 4 is a lab test -> both rejected
+END TRY
+BEGIN CATCH PRINT 'EXPECTED ERROR: ' + ERROR_MESSAGE(); END CATCH
+SELECT COUNT(*) AS NewProcedureTypes_Expect0 FROM dbo.ProcedureType WHERE ServiceID IN (1, 4);
+GO
+PRINT '=== T12 tr_LabTest_NotProcedureType ===';
+BEGIN TRY
+	INSERT INTO dbo.LabTest (ServiceID, SampleType, Unit) VALUES (1, 'other', N'-'), (9, 'other', N'-');   -- 9 is a procedure type
+END TRY
+BEGIN CATCH PRINT 'EXPECTED ERROR: ' + ERROR_MESSAGE(); END CATCH
+SELECT COUNT(*) AS NewLabTests_Expect0 FROM dbo.LabTest WHERE ServiceID IN (1, 9);
+GO
+
+/* ---------- Procedures: before -> EXEC -> after; failing call shows rollback ---------- */
+PRINT '=== P1 sp_BookAppointment ===';
+-- first free future slot of doctor 3, so the test works on any day
+DECLARE @Tomorrow date = DATEADD(day, 1, SYSDATETIME());
+DECLARE @Until date = DATEADD(day, 60, @Tomorrow);
+DECLARE @Slot datetime2 = (SELECT MIN(SlotStart) FROM dbo.fn_FreeSlots(3, @Tomorrow, @Until));
+DECLARE @OffSlot datetime2 = DATEADD(minute, 7, @Slot);
+DECLARE @rc int, @NewID int, @OtherID int;
+SELECT @Slot AS Slot, COUNT(*) AS BookedBefore_Expect0 FROM dbo.Appointment a
+JOIN dbo.DoctorSchedule ds ON ds.ScheduleID = a.ScheduleID
+WHERE ds.StaffID = 3 AND a.AppointmentStart = @Slot AND a.Status <> 'cancelled';
+-- valid booking
+EXEC @rc = dbo.sp_BookAppointment @PatientID = 8, @DoctorID = 3, @AppointmentStart = @Slot,
+	 @Channel = 'online', @AppointmentID = @NewID OUTPUT;
+SELECT @rc AS ReturnCode_Expect0, AppointmentID, AppointmentStart, Status, PatientID
+FROM dbo.Appointment WHERE AppointmentID = @NewID;
+-- the same slot again, a time between two slots, a past time
+EXEC @rc = dbo.sp_BookAppointment 1, 3, @Slot, 'phone', NULL, @OtherID OUTPUT;
+SELECT @rc AS SameSlot_Expect2, @OtherID AS NewID_ExpectNull;
+EXEC @rc = dbo.sp_BookAppointment 1, 3, @OffSlot, 'phone', NULL, @OtherID OUTPUT;
+SELECT @rc AS NotASlotStart_Expect2;
+EXEC @rc = dbo.sp_BookAppointment 1, 3, '2026-01-02T10:00:00', 'phone', NULL, @OtherID OUTPUT;
+SELECT @rc AS PastTime_Expect1;
+SELECT COUNT(*) AS BookedAfter_Expect1 FROM dbo.Appointment a
+JOIN dbo.DoctorSchedule ds ON ds.ScheduleID = a.ScheduleID
+WHERE ds.StaffID = 3 AND a.AppointmentStart = @Slot AND a.Status <> 'cancelled';
+DELETE FROM dbo.Appointment WHERE AppointmentID = @NewID;                            -- clean up (T1 logs this delete)
+-- error: unknown patient -> rolled back, the slot is still free
+BEGIN TRY
+	EXEC dbo.sp_BookAppointment 999999, 3, @Slot, 'online', NULL, @OtherID OUTPUT;
+END TRY
+BEGIN CATCH PRINT 'EXPECTED ERROR: ' + ERROR_MESSAGE(); END CATCH
+SELECT COUNT(*) AS SlotStillFree_Expect1 FROM dbo.fn_FreeSlots(3, @Tomorrow, @Until) WHERE SlotStart = @Slot;
+GO
+
+PRINT '=== P2 sp_PostponeAppointment ===';
+-- appointment 9 (doctor 1) is the last one of the chain 7 > 8 > 9
+DECLARE @Tomorrow date = DATEADD(day, 1, SYSDATETIME());
+DECLARE @Until date = DATEADD(day, 60, @Tomorrow);
+DECLARE @Slot datetime2 = (SELECT MIN(SlotStart) FROM dbo.fn_FreeSlots(1, @Tomorrow, @Until));
+DECLARE @OffSlot datetime2 = DATEADD(minute, 7, @Slot);
+DECLARE @rc int, @NewID int;
+BEGIN TRAN;   -- rolled back so later tests see the original appointment
+	SELECT AppointmentID, Level, Path, AppointmentStart, Status
+	FROM dbo.vw_RescheduledAppointmentsChain WHERE FirstAppointmentID = 7 ORDER BY Level;   -- before: 3 rows
+	EXEC @rc = dbo.sp_PostponeAppointment @AppointmentID = 9, @PostponedDateTime = @Slot, @NewAppointmentID = @NewID OUTPUT;
+	SELECT @rc AS ReturnCode_Expect0, @NewID AS NewAppointmentID;
+	SELECT AppointmentID, Level, Path, AppointmentStart, Status
+	FROM dbo.vw_RescheduledAppointmentsChain WHERE FirstAppointmentID = 7 ORDER BY Level;   -- after: 9 cancelled, 4th row scheduled
+ROLLBACK;
+-- failing calls: already cancelled, not a slot start, past time
+EXEC @rc = dbo.sp_PostponeAppointment 7, @Slot, @NewID OUTPUT;
+SELECT @rc AS AlreadyCancelled_Expect3;
+EXEC @rc = dbo.sp_PostponeAppointment 9, @OffSlot, @NewID OUTPUT;
+SELECT @rc AS NotASlotStart_Expect2;
+EXEC @rc = dbo.sp_PostponeAppointment 9, '2026-01-02T10:00:00', @NewID OUTPUT;
+SELECT @rc AS PastTime_Expect1;
+SELECT AppointmentID, AppointmentStart, Status FROM dbo.Appointment WHERE AppointmentID = 9;   -- unchanged: scheduled
+GO
+
+PRINT '=== P3 sp_IssueInvoice ===';
+BEGIN TRAN;   -- every examination has an invoice, so remove the one of examination 1 and issue it again
+	DECLARE @rc int, @NewID int;
+	SELECT l.ServiceID, l.Quantity, l.UnitPrice, l.InsurerShare, l.PatientShare
+	FROM dbo.InvoiceLine l JOIN dbo.Invoice i ON i.InvoiceID = l.InvoiceID
+	WHERE i.ExaminationID = 1 ORDER BY l.ServiceID;                                  -- original lines
+	DELETE FROM dbo.InvoicePayment WHERE InvoiceID = 1;
+	DELETE FROM dbo.InvoiceLine WHERE InvoiceID = 1;
+	DELETE FROM dbo.Invoice WHERE InvoiceID = 1;
+	SELECT COUNT(*) AS Before_Expect0 FROM dbo.Invoice WHERE ExaminationID = 1;
+	EXEC @rc = dbo.sp_IssueInvoice @ExaminationID = 1, @ConsultationServiceID = 1, @StaffID = 4, @InvoiceID = @NewID OUTPUT;
+	SELECT @rc AS ReturnCode_Expect0, InvoiceID, ExaminationID, CompanyID, ClaimStatus
+	FROM dbo.Invoice WHERE InvoiceID = @NewID;
+	SELECT ServiceID, Quantity, UnitPrice, InsurerShare, PatientShare
+	FROM dbo.InvoiceLine WHERE InvoiceID = @NewID ORDER BY ServiceID;                -- after: same lines
+ROLLBACK;
+GO
+-- error: examination 1 already has an invoice -> nothing is saved
+DECLARE @NewID int;
+SELECT COUNT(*) AS InvoicesBefore FROM dbo.Invoice;
+BEGIN TRY EXEC dbo.sp_IssueInvoice 1, 1, 4, @NewID OUTPUT; END TRY
+BEGIN CATCH PRINT 'EXPECTED ERROR: ' + ERROR_MESSAGE(); END CATCH
+SELECT COUNT(*) AS InvoicesAfter_Same FROM dbo.Invoice;
+GO
+
+PRINT '=== P4 sp_ReceiveOrder ===';
+-- order 4: 200 pieces of item 7 for branch 1, nothing received yet
+BEGIN TRAN;   -- rolled back so later tests see the original stock
+	DECLARE @rc int;
+	SELECT po.Status, l.OrderedQty, l.ReceivedQty, bs.QuantityOnHand
+	FROM dbo.PurchaseOrder po
+	JOIN dbo.PurchaseOrderLine l ON l.PurchaseOrderID = po.PurchaseOrderID
+	JOIN dbo.BranchStock bs ON bs.BranchID = po.DeliveryBranchID AND bs.ItemID = l.ItemID
+	WHERE po.PurchaseOrderID = 4;                                                    -- before: sent, stock 15
+	EXEC @rc = dbo.sp_ReceiveOrder @PurchaseOrderID = 4, @ItemID = 7, @Qty = 50;     -- first delivery
+	SELECT @rc AS ReturnCode_Expect0, po.Status, l.ReceivedQty, bs.QuantityOnHand
+	FROM dbo.PurchaseOrder po
+	JOIN dbo.PurchaseOrderLine l ON l.PurchaseOrderID = po.PurchaseOrderID
+	JOIN dbo.BranchStock bs ON bs.BranchID = po.DeliveryBranchID AND bs.ItemID = l.ItemID
+	WHERE po.PurchaseOrderID = 4;                                                    -- partially_received, stock 65 (by T4)
+	EXEC @rc = dbo.sp_ReceiveOrder @PurchaseOrderID = 4, @ItemID = 7, @Qty = 150;    -- the rest
+	SELECT @rc AS ReturnCode_Expect0, po.Status, l.ReceivedQty, bs.QuantityOnHand
+	FROM dbo.PurchaseOrder po
+	JOIN dbo.PurchaseOrderLine l ON l.PurchaseOrderID = po.PurchaseOrderID
+	JOIN dbo.BranchStock bs ON bs.BranchID = po.DeliveryBranchID AND bs.ItemID = l.ItemID
+	WHERE po.PurchaseOrderID = 4;                                                    -- received, stock 215
+ROLLBACK;
+GO
+-- failing calls: draft order, item not in the order
+DECLARE @rc int;
+EXEC @rc = dbo.sp_ReceiveOrder 5, 1, 10;
+SELECT @rc AS DraftOrder_Expect1;
+EXEC @rc = dbo.sp_ReceiveOrder 4, 1, 10;
+SELECT @rc AS ItemNotInOrder_Expect2;
+-- error: more than ordered -> rolled back
+BEGIN TRY EXEC dbo.sp_ReceiveOrder 4, 7, 201; END TRY
+BEGIN CATCH PRINT 'EXPECTED ERROR: ' + ERROR_MESSAGE(); END CATCH
+SELECT po.Status, l.ReceivedQty, bs.QuantityOnHand
+FROM dbo.PurchaseOrder po
+JOIN dbo.PurchaseOrderLine l ON l.PurchaseOrderID = po.PurchaseOrderID
+JOIN dbo.BranchStock bs ON bs.BranchID = po.DeliveryBranchID AND bs.ItemID = l.ItemID
+WHERE po.PurchaseOrderID = 4;                                                        -- unchanged: sent, NULL, 15
+GO
 
 PRINT '=== P5 sp_CompleteStockTransfer ===';
 -- valid: branch 1 -> 2, item 2 (branch 2 has it: UPDATE) and item 7 (branch 2 lacks it: INSERT)
@@ -153,9 +454,9 @@ BEGIN TRAN;   -- rolled back so later tests see the original data
 	DECLARE @LastAudit int = ISNULL((SELECT MAX(AuditID) FROM dbo.AuditLog), 0);
 	-- three appointments today, check time is 12:00 with 30 min grace
 	INSERT INTO dbo.Appointment (AppointmentStart, Status, BookedAt, Channel, CheckedInAt, PatientID, ScheduleID) VALUES
-	('2026-12-22T09:00:00', 'scheduled', '2026-12-15T10:00:00', 'online', NULL,                  1, 1),  -- missed  -> no_show
-	('2026-12-22T09:30:00', 'scheduled', '2026-12-15T10:00:00', 'online', '2026-12-22T09:20:00', 1, 1),  -- came    -> stays
-	('2026-12-22T11:45:00', 'scheduled', '2026-12-15T10:00:00', 'online', NULL,                  1, 1);  -- in grace-> stays
+	('2026-12-22T09:00:00', 'scheduled', '2026-12-15T10:00:00', 'online', NULL,                  1, 3),  -- missed  -> no_show
+	('2026-12-22T09:30:00', 'scheduled', '2026-12-15T10:00:00', 'online', '2026-12-22T09:20:00', 1, 3),  -- came    -> stays
+	('2026-12-22T11:45:00', 'scheduled', '2026-12-15T10:00:00', 'online', NULL,                  1, 3);  -- in grace-> stays
 	DECLARE @Count int;
 	EXEC dbo.sp_MarkNoShows @AsOf = '2026-12-22T12:00:00', @GraceMinutes = 30, @MarkedCount = @Count OUTPUT;
 	SELECT @Count AS Marked_Expect1;
@@ -211,6 +512,36 @@ BEGIN CATCH PRINT 'EXPECTED ERROR: ' + ERROR_MESSAGE(); END CATCH
 GO
 
 
+PRINT '=== P9 sp_ReceivablesPerInsurer ===';
+-- all branches, then one branch, then one day only
+EXEC dbo.sp_ReceivablesPerInsurer @From = '2026-01-01', @To = '2026-12-31';
+EXEC dbo.sp_ReceivablesPerInsurer @From = '2026-01-01', @To = '2026-12-31', @BranchID = 1;
+EXEC dbo.sp_ReceivablesPerInsurer @From = '2026-12-01', @To = '2026-12-01';
+-- check: the receivables of the report equal insurer shares minus insurer payments
+DECLARE @R TABLE (CompanyID int, Insurer nvarchar(50), Invoices int, NotSubmitted int,
+				  InsurerShare decimal(12,2), PaidByInsurer decimal(12,2), Receivable decimal(12,2));
+INSERT INTO @R EXEC dbo.sp_ReceivablesPerInsurer @From = '2026-01-01', @To = '2026-12-31';
+SELECT (SELECT SUM(Receivable) FROM @R) AS ReportReceivable,
+	   (SELECT SUM(l.InsurerShare) FROM dbo.InvoiceLine l JOIN dbo.Invoice i ON i.InvoiceID = l.InvoiceID
+		WHERE i.CompanyID IS NOT NULL AND YEAR(i.IssuedAt) = 2026)
+	 - (SELECT SUM(ISNULL(InsurerPaidAmount, 0)) FROM dbo.Invoice
+		WHERE CompanyID IS NOT NULL AND YEAR(IssuedAt) = 2026) AS DirectReceivable;
+GO
+
+PRINT '=== P10 sp_MostExaminedDiagnosis ===';
+-- all branches (NULL), then one branch
+EXEC dbo.sp_MostExaminedDiagnosis @From = '2026-01-01', @To = '2026-12-31', @BranchID = NULL;
+EXEC dbo.sp_MostExaminedDiagnosis @From = '2026-01-01', @To = '2026-12-31', @BranchID = 1;
+-- the last day is included: examinations of 2026-12-11 only
+EXEC dbo.sp_MostExaminedDiagnosis @From = '2026-12-11', @To = '2026-12-11', @BranchID = NULL;
+-- check: the counts add up to all diagnoses of the year
+DECLARE @R TABLE (DiagnosisCode varchar(20), DiagnosedCount int);
+INSERT INTO @R EXEC dbo.sp_MostExaminedDiagnosis @From = '2026-01-01', @To = '2026-12-31', @BranchID = NULL;
+SELECT (SELECT SUM(DiagnosedCount) FROM @R) AS ReportDiagnoses,
+	   (SELECT COUNT(*) FROM dbo.ExaminationDiagnosis ed JOIN dbo.Examination e ON e.ExaminationID = ed.ExaminationID
+		WHERE YEAR(e.StartedAt) = 2026) AS DirectDiagnoses;
+GO
+
 PRINT '=== P11 sp_SupplierPerformance ===';
 -- all orders: draft and cancelled orders are ignored
 EXEC dbo.sp_SupplierPerformance;
@@ -254,6 +585,18 @@ SELECT RecordDate, Title, Detail, Flag FROM dbo.fn_PatientHistory(1) WHERE Flag 
 SELECT RecordDate, Title, Detail, Flag FROM dbo.fn_PatientHistory(3) WHERE RecordType = 'lab result';
 GO
 
+/* ---------- F3: free slots of a doctor ---------- */
+PRINT '=== F3 fn_FreeSlots ===';
+-- doctor 3 on Friday 2026-12-11: 10:00-16:00, 30 min slots, 11:00 is booked -> 11 of 12 slots
+SELECT * FROM dbo.fn_FreeSlots(3, '2026-12-11', '2026-12-11') ORDER BY SlotStart;
+SELECT
+	(SELECT COUNT(*) FROM dbo.fn_FreeSlots(3, '2026-12-11', '2026-12-11')
+	 WHERE SlotStart = '2026-12-11T11:00:00') AS BookedSlot_Expect0,
+	(SELECT COUNT(*) FROM dbo.fn_FreeSlots(2, '2026-12-29', '2026-12-29')) AS DoctorOnLeave_Expect0,
+	(SELECT COUNT(*) FROM dbo.fn_FreeSlots(3, '2027-01-04', '2027-01-04')) AS ScheduleExpired_Expect0,
+	(SELECT COUNT(*) FROM dbo.fn_FreeSlots(4, '2026-12-07', '2026-12-13')) AS NotADoctor_Expect0;
+GO
+
 /* ---------- Indexes: STATISTICS IO before / after ---------- */
 PRINT '=== I1 IX_Appointment_ScheduleID_Start ===';
 -- booked slots of schedule 1 on 2026-12-07; I2 is also off so that it cannot replace I1
@@ -283,6 +626,21 @@ SELECT AppointmentStart, Status, PatientID, ScheduleID FROM dbo.Appointment
 WHERE AppointmentStart >= '2026-12-01' AND AppointmentStart < '2026-12-08';   -- after
 SET STATISTICS IO OFF;
 GO
+PRINT '=== I3 UX_ExaminationDiagnosis ===';
+-- the filtered unique index allows one primary diagnosis per examination
+SELECT DiagnosisCode, IsPrimary FROM dbo.ExaminationDiagnosis WHERE ExaminationID = 1;   -- before
+BEGIN TRY
+	INSERT INTO dbo.ExaminationDiagnosis (DiagnosisCode, ExaminationID, IsPrimary) VALUES ('R51', 1, 1);
+END TRY
+BEGIN CATCH PRINT 'EXPECTED ERROR: ' + ERROR_MESSAGE(); END CATCH
+SELECT COUNT(*) AS PrimaryDiagnoses_Expect1 FROM dbo.ExaminationDiagnosis WHERE ExaminationID = 1 AND IsPrimary = 1;
+GO
+-- valid: another secondary diagnosis is not in the index
+BEGIN TRAN;
+	INSERT INTO dbo.ExaminationDiagnosis (DiagnosisCode, ExaminationID, IsPrimary) VALUES ('R51', 1, 0);
+	SELECT DiagnosisCode, IsPrimary FROM dbo.ExaminationDiagnosis WHERE ExaminationID = 1;
+ROLLBACK;
+GO
 PRINT '=== I4 IX_InvoicePayment_InvoiceID ===';
 -- what T3 computes for an invoice on every payment insert
 ALTER INDEX IX_InvoicePayment_InvoiceID ON dbo.InvoicePayment DISABLE;
@@ -295,11 +653,167 @@ SELECT SUM(Amount) AS Paid FROM dbo.InvoicePayment WHERE InvoiceID = 2;   -- aft
 SET STATISTICS IO OFF;
 GO
 
+PRINT '=== I5 IX_Appointment_PatientID ===';
+-- appointments of one patient: the first step of F2
+ALTER INDEX IX_Appointment_PatientID ON dbo.Appointment DISABLE;
+SET STATISTICS IO ON;
+SELECT AppointmentID FROM dbo.Appointment WHERE PatientID = 1;   -- before
+SET STATISTICS IO OFF;
+ALTER INDEX IX_Appointment_PatientID ON dbo.Appointment REBUILD;
+SET STATISTICS IO ON;
+SELECT AppointmentID FROM dbo.Appointment WHERE PatientID = 1;   -- after
+SET STATISTICS IO OFF;
+GO
+
 /* ---------- Security: one allowed + one denied action per role ---------- */
-PRINT '=== R1 Role_Staff ===';
--- EXECUTE AS USER = 'staff_user';
---     EXEC dbo.sp_Example ...;                                -- allowed
---     BEGIN TRY DELETE FROM dbo.Example WHERE ExampleID = 1; END TRY
---     BEGIN CATCH PRINT 'EXPECTED ERROR: ' + ERROR_MESSAGE(); END CATCH
--- REVERT;
+PRINT '=== R1 roles: one allowed and denied actions per role ===';
+PRINT '--- Role_Receptionist ---';
+EXECUTE AS USER = 'receptionist_user';
+SELECT TOP (3) PatientID, IdentityNo, FirstName, LastName FROM dbo.vw_PatientsWoIdNo ORDER BY PatientID;   -- allowed: masked
+EXEC dbo.sp_SearchAppointments @PatientName = N'Al', @PageSize = 3;                                      -- allowed
+BEGIN TRY SELECT TOP (3) IdentityNo FROM dbo.Patient; END TRY                                            -- denied: real identity numbers
+BEGIN CATCH PRINT 'EXPECTED ERROR: ' + ERROR_MESSAGE(); END CATCH
+BEGIN TRY SELECT TOP (3) * FROM dbo.fn_PatientHistory(1); END TRY                                        -- denied: health data
+BEGIN CATCH PRINT 'EXPECTED ERROR: ' + ERROR_MESSAGE(); END CATCH
+REVERT;
+GO
+-- allowed: postpone appointment 9 without any right to change the table directly
+DECLARE @Tomorrow date = DATEADD(day, 1, SYSDATETIME());
+DECLARE @Until date = DATEADD(day, 60, @Tomorrow);
+DECLARE @Slot datetime2 = (SELECT MIN(SlotStart) FROM dbo.fn_FreeSlots(1, @Tomorrow, @Until));
+DECLARE @rc int, @NewID int;
+BEGIN TRAN;
+	EXECUTE AS USER = 'receptionist_user';
+	EXEC @rc = dbo.sp_PostponeAppointment 9, @Slot, @NewID OUTPUT;
+	SELECT @rc AS PostponeByProcedure_Expect0;
+	REVERT;
+ROLLBACK;
+EXECUTE AS USER = 'receptionist_user';
+BEGIN TRY UPDATE dbo.Appointment SET Status = 'completed' WHERE AppointmentID = 9; END TRY               -- denied
+BEGIN CATCH PRINT 'EXPECTED ERROR: ' + ERROR_MESSAGE(); END CATCH
+REVERT;
+GO
+
+PRINT '--- Role_Doctor ---';
+EXECUTE AS USER = 'doctor_user';
+SELECT RecordType, Title, Detail, Flag FROM dbo.fn_PatientHistory(1) ORDER BY RecordDate, RecordType;     -- allowed
+DECLARE @NewID int;
+BEGIN TRY EXEC dbo.sp_IssueInvoice 1, 1, 4, @NewID OUTPUT; END TRY                                       -- denied
+BEGIN CATCH PRINT 'EXPECTED ERROR: ' + ERROR_MESSAGE(); END CATCH
+BEGIN TRY SELECT TOP (3) * FROM dbo.vw_InvoiceBalance; END TRY                                           -- revoked
+BEGIN CATCH PRINT 'EXPECTED ERROR: ' + ERROR_MESSAGE(); END CATCH
+REVERT;
+GO
+
+PRINT '--- Role_ClinicManager ---';
+EXECUTE AS USER = 'manager_user';
+SELECT * FROM dbo.vw_MonthlyIncome WHERE [Month] = 'TOTAL';                                              -- allowed
+EXEC dbo.sp_ReceivablesPerInsurer @From = '2026-01-01', @To = '2026-12-31', @BranchID = 1;               -- allowed
+BEGIN TRY SELECT TOP (3) Username, PasswordHash FROM dbo.UserAccount; END TRY                            -- denied
+BEGIN CATCH PRINT 'EXPECTED ERROR: ' + ERROR_MESSAGE(); END CATCH
+REVERT;
+GO
+
+PRINT '--- Role_App ---';
+BEGIN TRAN;
+	DECLARE @LastAudit int = ISNULL((SELECT MAX(AuditID) FROM dbo.AuditLog), 0);
+	EXECUTE AS USER = 'app_user';
+	UPDATE dbo.Appointment SET CheckedInAt = '2027-01-06T13:55:00' WHERE AppointmentID = 9;               -- allowed: check-in
+	SELECT RecordID, Operation FROM dbo.AuditLog WHERE AuditID > @LastAudit;                              -- T1 wrote it
+	REVERT;
+ROLLBACK;
+EXECUTE AS USER = 'app_user';
+BEGIN TRY DELETE FROM dbo.Patient WHERE PatientID = 8; END TRY                                           -- denied
+BEGIN CATCH PRINT 'EXPECTED ERROR: ' + ERROR_MESSAGE(); END CATCH
+BEGIN TRY UPDATE dbo.AuditLog SET Operation = 'DELETE'; END TRY                                          -- denied
+BEGIN CATCH PRINT 'EXPECTED ERROR: ' + ERROR_MESSAGE(); END CATCH
+REVERT;
+GO
+SELECT USER_NAME() AS CurrentUser_ExpectDbo;   -- every EXECUTE AS was reverted
+GO
+
+/* ---------- Constraints not captured by the diagram: every violation is rejected ---------- */
+PRINT '=== C1 BR-27 date orderings (CK_StaffLeave_EndAfterStart, CK_DoctorSchedule_ValidDates, CK_InsurancePolicy_ValidDates) ===';
+BEGIN TRY
+	INSERT INTO dbo.StaffLeave (StartDate, StaffID, EndDate) VALUES ('2028-01-05', 1, '2028-01-01');   -- ends before it starts
+END TRY
+BEGIN CATCH PRINT 'EXPECTED ERROR: ' + ERROR_MESSAGE(); END CATCH
+BEGIN TRY
+	UPDATE dbo.DoctorSchedule SET ValidTo = '2020-01-01' WHERE ScheduleID = 1;                         -- before ValidFrom
+END TRY
+BEGIN CATCH PRINT 'EXPECTED ERROR: ' + ERROR_MESSAGE(); END CATCH
+BEGIN TRY
+	UPDATE dbo.InsurancePolicy SET ValidTo = '2020-01-01' WHERE PatientID = 1;                         -- before ValidFrom
+END TRY
+BEGIN CATCH PRINT 'EXPECTED ERROR: ' + ERROR_MESSAGE(); END CATCH
+SELECT (SELECT COUNT(*) FROM dbo.StaffLeave WHERE EndDate < StartDate) AS WrongLeaves_Expect0,
+	   (SELECT COUNT(*) FROM dbo.InsurancePolicy WHERE ValidTo < ValidFrom) AS WrongPolicies_Expect0,
+	   (SELECT COUNT(*) FROM dbo.DoctorSchedule WHERE ValidTo < ValidFrom) AS WrongSchedules_Expect0;
+GO
+
+PRINT '=== C2 BR-16 sending and receiving branch are different (CK_StockTransfer_DifferentBranches) ===';
+BEGIN TRY
+	INSERT INTO dbo.StockTransfer (TransferDate, Status, FromBranchID, ToBranchID, InitiatedByStaffID)
+	VALUES ('2026-12-22', 'requested', 1, 1, 6);
+END TRY
+BEGIN CATCH PRINT 'EXPECTED ERROR: ' + ERROR_MESSAGE(); END CATCH
+SELECT COUNT(*) AS SameBranchTransfers_Expect0 FROM dbo.StockTransfer WHERE FromBranchID = ToBranchID;
+GO
+
+PRINT '=== C3 BR-17, BR-18 no double booking, inside the schedule, not on leave (P1 with F3) ===';
+-- first free future slot of doctor 3; return code 2 = rejected, no free slot at this time
+DECLARE @Tomorrow date = DATEADD(day, 1, SYSDATETIME());
+DECLARE @Until date = DATEADD(day, 60, @Tomorrow);
+DECLARE @Slot datetime2 = (SELECT MIN(SlotStart) FROM dbo.fn_FreeSlots(3, @Tomorrow, @Until));
+DECLARE @SlotDay date = @Slot;
+DECLARE @Night datetime2 = DATEADD(hour, 3, CAST(@SlotDay AS datetime2));   -- 03:00 on a working day
+DECLARE @rc int, @FirstID int, @NewID int;
+SELECT COUNT(*) AS AppointmentsBefore FROM dbo.Appointment;
+EXEC @rc = dbo.sp_BookAppointment 1, 3, @Night, 'phone', NULL, @NewID OUTPUT;
+SELECT @rc AS OutsideWorkingHours_Expect2;
+INSERT INTO dbo.StaffLeave (StartDate, StaffID, EndDate, Reason) VALUES (@SlotDay, 3, @SlotDay, 'other');
+EXEC @rc = dbo.sp_BookAppointment 1, 3, @Slot, 'phone', NULL, @NewID OUTPUT;
+SELECT @rc AS DoctorOnLeave_Expect2;
+DELETE FROM dbo.StaffLeave WHERE StaffID = 3 AND StartDate = @SlotDay;                                 -- clean up
+EXEC @rc = dbo.sp_BookAppointment 8, 3, @Slot, 'phone', NULL, @FirstID OUTPUT;
+SELECT @rc AS FirstBooking_Expect0;
+EXEC @rc = dbo.sp_BookAppointment 1, 3, @Slot, 'phone', NULL, @NewID OUTPUT;
+SELECT @rc AS DoubleBooking_Expect2;
+DELETE FROM dbo.Appointment WHERE AppointmentID = @FirstID;                                            -- clean up
+SELECT COUNT(*) AS AppointmentsAfter_Same FROM dbo.Appointment;
+GO
+
+PRINT '=== C4 BR-23 one primary diagnosis per examination (UX_ExaminationDiagnosis) ===';
+-- the secondary diagnosis of examination 1 cannot become a second primary one
+BEGIN TRY
+	UPDATE dbo.ExaminationDiagnosis SET IsPrimary = 1 WHERE ExaminationID = 1 AND IsPrimary = 0;
+END TRY
+BEGIN CATCH PRINT 'EXPECTED ERROR: ' + ERROR_MESSAGE(); END CATCH
+SELECT COUNT(*) AS PrimaryDiagnoses_Expect1 FROM dbo.ExaminationDiagnosis WHERE ExaminationID = 1 AND IsPrimary = 1;
+GO
+
+PRINT '=== C5 BR-26 payments cannot exceed the patient share (T3) ===';
+-- invoice 1 is fully paid (455.00), even 1.00 more is too much
+BEGIN TRY
+	INSERT INTO dbo.InvoicePayment (PaidAt, InvoiceID, Amount, Method) VALUES ('2026-12-20T12:00:00', 1, 1.00, 'cash');
+END TRY
+BEGIN CATCH PRINT 'EXPECTED ERROR: ' + ERROR_MESSAGE(); END CATCH
+SELECT PatientShare, Paid, Remaining AS Remaining_Expect0 FROM dbo.vw_InvoiceBalance WHERE InvoiceID = 1;
+GO
+
+PRINT '=== C6 BR-28 a branch cannot send more than it has, stock is never negative (P5, CK_BranchStock_PosQuantity) ===';
+-- item 5: ask branch 2 for 1 more than it has
+DECLARE @T int, @Qty decimal(10,2) = (SELECT QuantityOnHand FROM dbo.BranchStock WHERE BranchID = 2 AND ItemID = 5);
+SELECT @Qty AS StockBefore;
+INSERT INTO dbo.StockTransfer (TransferDate, Status, FromBranchID, ToBranchID, InitiatedByStaffID)
+VALUES ('2026-12-22', 'requested', 2, 1, 6);
+SET @T = SCOPE_IDENTITY();
+INSERT INTO dbo.StockTransferItem (TransferID, ItemID, Quantity) VALUES (@T, 5, @Qty + 1);
+BEGIN TRY EXEC dbo.sp_CompleteStockTransfer @TransferID = @T; END TRY
+BEGIN CATCH PRINT 'EXPECTED ERROR: ' + ERROR_MESSAGE(); END CATCH
+DELETE FROM dbo.StockTransfer WHERE TransferID = @T;                                                   -- clean up (items cascade)
+-- a direct update cannot make it negative either
+BEGIN TRY UPDATE dbo.BranchStock SET QuantityOnHand = -1 WHERE BranchID = 2 AND ItemID = 5; END TRY
+BEGIN CATCH PRINT 'EXPECTED ERROR: ' + ERROR_MESSAGE(); END CATCH
+SELECT QuantityOnHand AS StockAfter_Same FROM dbo.BranchStock WHERE BranchID = 2 AND ItemID = 5;
 GO

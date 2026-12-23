@@ -397,6 +397,7 @@ CREATE TABLE InsurancePolicy(
 	ValidTo date NOT NULL,
 	CONSTRAINT PK_InsurancePolicy PRIMARY KEY (PatientID, CompanyID),
 	CONSTRAINT UQ_InsurancePolicy_PolicyNo UNIQUE (PolicyNo),
+	CONSTRAINT CK_InsurancePolicy_ValidDates CHECK (ValidTo >= ValidFrom),
 	CONSTRAINT FK_InsurancePolicy_InsuranceCompany_CompanyID FOREIGN KEY (CompanyID) REFERENCES InsuranceCompany(CompanyID) ON DELETE NO ACTION ON UPDATE NO ACTION,
 	CONSTRAINT FK_InsurancePolicy_Patient_PatientID FOREIGN KEY (PatientID) REFERENCES Patient(PatientID) ON DELETE NO ACTION ON UPDATE NO ACTION
 );

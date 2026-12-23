@@ -112,3 +112,162 @@ BEGIN
 	END
 END;
 GO
+
+-- T6: BR-17, BR-18 an active appointment is on a free slot of the schedule and not in a leave
+CREATE OR ALTER TRIGGER dbo.tr_Appointment_ValidSlot
+ON dbo.Appointment
+AFTER INSERT, UPDATE
+AS
+BEGIN
+	SET NOCOUNT ON;
+
+	-- only new, moved or re-activated appointments (check-in or no-show changes are not checked again)
+	DECLARE @New TABLE (AppointmentID int, StaffID int, ScheduleID int, StartAt datetime2);
+	INSERT INTO @New
+	SELECT i.AppointmentID, ds.StaffID, i.ScheduleID, i.AppointmentStart
+	FROM inserted i
+	JOIN dbo.DoctorSchedule ds ON ds.ScheduleID = i.ScheduleID
+	LEFT JOIN deleted d ON d.AppointmentID = i.AppointmentID
+	WHERE i.Status <> 'cancelled'
+	  AND (d.AppointmentID IS NULL OR d.Status = 'cancelled'
+		   OR d.AppointmentStart <> i.AppointmentStart OR d.ScheduleID <> i.ScheduleID);
+
+	IF EXISTS (
+		SELECT 1
+		FROM @New n
+		JOIN dbo.DoctorSchedule ds ON ds.ScheduleID = n.ScheduleID
+		CROSS APPLY (SELECT CAST(n.StartAt AS date) AS Day,
+							DATEDIFF(second, ds.StartTime, CAST(n.StartAt AS time)) AS FromStart) x
+		WHERE DATEDIFF(day, '19000101', x.Day) % 7 + 1 <> ds.WeekDay -- 1 = Monday
+		   OR x.Day < ds.ValidFrom OR x.Day > ds.ValidTo
+		   OR x.FromStart < 0
+		   OR x.FromStart % (ds.SlotMinutes * 60) <> 0               -- not a slot start
+		   OR x.FromStart + ds.SlotMinutes * 60 > DATEDIFF(second, ds.StartTime, ds.EndTime)
+		   OR EXISTS (SELECT 1 FROM dbo.StaffLeave l
+					  WHERE l.StaffID = n.StaffID AND x.Day BETWEEN l.StartDate AND l.EndDate)
+	)
+	BEGIN
+		ROLLBACK TRANSACTION;
+		THROW 50018, 'BR-18: the appointment is not on a slot of the schedule or the doctor is on leave.', 1;
+	END
+
+	IF EXISTS (
+		SELECT 1
+		FROM @New n
+		JOIN dbo.DoctorSchedule ds ON ds.StaffID = n.StaffID
+		JOIN dbo.Appointment a ON a.ScheduleID = ds.ScheduleID AND a.AppointmentStart = n.StartAt
+		WHERE a.AppointmentID <> n.AppointmentID AND a.Status <> 'cancelled'
+	)
+	BEGIN
+		ROLLBACK TRANSACTION;
+		THROW 50017, 'BR-17: the doctor already has an appointment at this time.', 1;
+	END
+END;
+GO
+
+-- T7: BR-19 only doctors have schedule blocks
+CREATE OR ALTER TRIGGER dbo.tr_DoctorSchedule_OnlyDoctors
+ON dbo.DoctorSchedule
+AFTER INSERT, UPDATE
+AS
+BEGIN
+	SET NOCOUNT ON;
+	IF UPDATE(StaffID) AND EXISTS (
+		SELECT 1 FROM inserted i
+		JOIN dbo.Staff s ON s.StaffID = i.StaffID
+		WHERE s.StaffType <> 'doctor')
+	BEGIN
+		ROLLBACK TRANSACTION;
+		THROW 50019, 'BR-19: only a doctor can have a schedule.', 1;
+	END
+END;
+GO
+
+-- T8: BR-09, BR-19 a branch manager is a clinic manager who works in that branch
+CREATE OR ALTER TRIGGER dbo.tr_Branch_ManagerWorksThere
+ON dbo.Branch
+AFTER INSERT, UPDATE
+AS
+BEGIN
+	SET NOCOUNT ON;
+	IF UPDATE(ManagerStaffID) AND EXISTS (
+		SELECT 1 FROM inserted i
+		JOIN dbo.Staff s ON s.StaffID = i.ManagerStaffID
+		WHERE s.BranchID <> i.BranchID OR s.StaffType <> 'clinic_manager')
+	BEGIN
+		ROLLBACK TRANSACTION;
+		THROW 50009, 'BR-09/BR-19: the manager must be a clinic manager who works in this branch.', 1;
+	END
+END;
+GO
+
+-- T9: BR-21 room type fits the procedure type, room and device are in the same branch
+CREATE OR ALTER TRIGGER dbo.tr_Procedure_RoomAndDevice
+ON dbo.[Procedure]
+AFTER INSERT, UPDATE
+AS
+BEGIN
+	SET NOCOUNT ON;
+	IF (UPDATE(ServiceID) OR UPDATE(BranchID) OR UPDATE(RoomNo) OR UPDATE(DeviceID)) AND EXISTS (
+		SELECT 1 FROM inserted i
+		JOIN dbo.ProcedureType pt ON pt.ServiceID = i.ServiceID
+		JOIN dbo.Room r   ON r.BranchID = i.BranchID AND r.RoomNo = i.RoomNo
+		JOIN dbo.Device d ON d.DeviceID = i.DeviceID
+		WHERE r.RoomType <> pt.RequiredRoomType
+		   OR d.BranchID IS NULL OR d.BranchID <> i.BranchID)
+	BEGIN
+		ROLLBACK TRANSACTION;
+		THROW 50021, 'BR-21: wrong room type, or the device is not in the branch of the room.', 1;
+	END
+END;
+GO
+
+-- T10: BR-25 the charged insurer has a policy of the patient that is valid on the examination day
+CREATE OR ALTER TRIGGER dbo.tr_Invoice_ValidPolicy
+ON dbo.Invoice
+AFTER INSERT, UPDATE
+AS
+BEGIN
+	SET NOCOUNT ON;
+	IF (UPDATE(CompanyID) OR UPDATE(ExaminationID)) AND EXISTS (
+		SELECT 1 FROM inserted i
+		JOIN dbo.Examination e ON e.ExaminationID = i.ExaminationID
+		JOIN dbo.Appointment a ON a.AppointmentID = e.AppointmentID
+		WHERE i.CompanyID IS NOT NULL
+		  AND NOT EXISTS (SELECT 1 FROM dbo.InsurancePolicy p
+						  WHERE p.PatientID = a.PatientID AND p.CompanyID = i.CompanyID
+							AND CAST(e.StartedAt AS date) BETWEEN p.ValidFrom AND p.ValidTo))
+	BEGIN
+		ROLLBACK TRANSACTION;
+		THROW 50025, 'BR-25: the patient has no valid policy with this insurer on the examination day.', 1;
+	END
+END;
+GO
+
+-- T11, T12: BR-12 a service is a lab test or a procedure type, never both (disjoint subtypes)
+CREATE OR ALTER TRIGGER dbo.tr_ProcedureType_NotLabTest
+ON dbo.ProcedureType
+AFTER INSERT, UPDATE
+AS
+BEGIN
+	SET NOCOUNT ON;
+	IF EXISTS (SELECT 1 FROM inserted i JOIN dbo.LabTest lt ON lt.ServiceID = i.ServiceID)
+	BEGIN
+		ROLLBACK TRANSACTION;
+		THROW 50012, 'BR-12: this service is already a lab test.', 1;
+	END
+END;
+GO
+CREATE OR ALTER TRIGGER dbo.tr_LabTest_NotProcedureType
+ON dbo.LabTest
+AFTER INSERT, UPDATE
+AS
+BEGIN
+	SET NOCOUNT ON;
+	IF EXISTS (SELECT 1 FROM inserted i JOIN dbo.ProcedureType pt ON pt.ServiceID = i.ServiceID)
+	BEGIN
+		ROLLBACK TRANSACTION;
+		THROW 50012, 'BR-12: this service is already a procedure type.', 1;
+	END
+END;
+GO
