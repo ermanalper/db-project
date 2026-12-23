@@ -110,6 +110,15 @@ SELECT SUM(Scheduled + Completed + Cancelled + NoShow) AS ViewAppointments,
 FROM dbo.vw_BranchAppointmentsSummary;
 GO
 
+PRINT '=== V9 vw_PurchaseOrderTotals ===';
+SELECT TOP (10) * FROM dbo.vw_PurchaseOrderTotals ORDER BY PurchaseOrderID;
+SELECT COUNT(*) AS TotalRows FROM dbo.vw_PurchaseOrderTotals;
+-- check: every order is in the view and the grand totals are equal
+SELECT (SELECT COUNT(*) FROM dbo.PurchaseOrder) AS Orders,
+	   (SELECT SUM(TotalAmount) FROM dbo.vw_PurchaseOrderTotals) AS ViewTotal,
+	   (SELECT SUM(OrderedQty * UnitPrice) FROM dbo.PurchaseOrderLine) AS DirectTotal;
+GO
+
 /* ---------- Triggers: before -> multi-row statement -> after (+ violation) ---------- */
 PRINT '=== T1 tr_Appointment_Audit ===';
 BEGIN TRAN;   -- rolled back at the end so later tests see the original data
@@ -178,6 +187,17 @@ BEGIN TRAN;   -- rolled back so later tests see the original stock
 	UPDATE dbo.PurchaseOrderLine SET UnitPrice = UnitPrice + 1 WHERE PurchaseOrderID IN (3, 4);
 	SELECT BranchID, ItemID, QuantityOnHand FROM dbo.BranchStock
 	WHERE (BranchID = 2 AND ItemID = 5) OR (BranchID = 1 AND ItemID = 7);             -- same as above
+ROLLBACK;
+GO
+-- one statement: item 7 for branch 1 from 2 orders (50 + 200), item 20 for branch 6 that has no stock row (500)
+BEGIN TRAN;
+	UPDATE dbo.PurchaseOrderLine SET OrderedQty = 100 WHERE PurchaseOrderID = 1 AND ItemID = 7;   -- 50 already received
+	SELECT BranchID, ItemID, QuantityOnHand FROM dbo.BranchStock
+	WHERE (BranchID = 1 AND ItemID = 7) OR (BranchID = 6 AND ItemID = 20);            -- before: 1 row, 15
+	UPDATE dbo.PurchaseOrderLine SET ReceivedQty = OrderedQty, ReceivedAt = SYSDATETIME()
+	WHERE (PurchaseOrderID IN (1, 4) AND ItemID = 7) OR (PurchaseOrderID = 43 AND ItemID = 20);
+	SELECT BranchID, ItemID, QuantityOnHand FROM dbo.BranchStock
+	WHERE (BranchID = 1 AND ItemID = 7) OR (BranchID = 6 AND ItemID = 20);            -- after: 15 + 250 = 265, new row 500
 ROLLBACK;
 GO
 

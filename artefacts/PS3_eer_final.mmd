@@ -1,0 +1,205 @@
+erDiagram
+    BRANCH {
+        id BranchID PK
+        simple Name
+        composite Address "(Street, District, City, PostalCode)"
+        simple Phone
+    }
+    ROOM["ROOM (weak)"] {
+        partial_id RoomNo "partial identifier"
+        simple RoomType
+        simple Floor
+    }
+    STAFF {
+        id StaffID PK
+        simple IdentityNo
+        composite Name "(FirstName, LastName)"
+        simple StaffType
+        simple Specialty
+        simple Title
+        simple Email
+        multivalued Phone "{Phone}"
+        simple HireDate
+        simple IsActive
+        multivalued Leave "{Leave (StartDate, EndDate, Reason)}"
+    }
+    PATIENT {
+        id PatientID PK
+        simple IdentityNo
+        composite Name "(FirstName, LastName)"
+        simple BirthDate
+        derived Age "[Age]"
+        simple Sex
+        simple Email
+        composite Address "(Street, District, City, PostalCode)"
+        multivalued Phone "{Phone}"
+        simple BloodType
+        multivalued Allergy "{Allergy}"
+        multivalued ChronicCondition "{DiagnosisCode}"
+        simple RegisteredAt
+    }
+    DOCTOR_SCHEDULE["DOCTOR_SCHEDULE (associative)"] {
+        id ScheduleID PK
+        simple Weekday
+        simple StartTime
+        simple EndTime
+        simple SlotMinutes
+        simple ValidFrom
+        simple ValidTo
+    }
+    APPOINTMENT {
+        id AppointmentID PK
+        simple AppointmentStart
+        simple Status
+        simple BookedAt
+        simple Channel
+        simple CheckedInAt
+        simple CancelledAt
+        simple CancelReason
+        derived WaitingDays "[WaitingDays]"
+    }
+    EXAMINATION {
+        id ExaminationID PK
+        simple StartedAt
+        simple Complaint
+        simple Findings
+        simple DoctorNotes
+        multivalued Diagnosis "{Diagnosis (DiagnosisCode, IsPrimary)}"
+        multivalued Prescription "{Prescription (Medication, Dose, Frequency, DurationDays)}"
+    }
+    PROCEDURE {
+        id ProcedureID PK
+        simple ScheduledStart
+        simple ScheduledEnd
+        simple Status
+        simple PerformedAt
+        simple Notes
+    }
+    SERVICE {
+        id ServiceID PK
+        simple Name
+        simple Category
+        simple CurrentPrice
+        simple IsActive
+    }
+    LAB_TEST {
+        simple SampleType
+        simple Unit
+        composite ReferenceRange "(RefMin, RefMax)"
+    }
+    PROCEDURE_TYPE {
+        simple DurationMinutes
+        simple RequiredRoomType
+    }
+    INSURANCE_COMPANY {
+        id CompanyID PK
+        simple Name
+        simple Type
+    }
+    INVOICE {
+        id InvoiceID PK
+        simple IssuedAt
+        derived TotalAmount "[TotalAmount]"
+        derived PatientBalance "[PatientBalance]"
+        multivalued Payment "{Payment (Amount, Method, PaidAt)}"
+        simple ClaimStatus
+        simple ClaimSubmittedAt
+        simple InsurerPaidAmount
+    }
+    DEVICE {
+        id DeviceID PK
+        simple SerialNo
+        simple DeviceType
+        simple Model
+        simple Manufacturer
+        simple PurchaseDate
+        simple WarrantyEnd
+        simple Status
+        multivalued Maintenance "{Maintenance (MaintenanceType, ScheduledDate, CompletedDate, Description)}"
+    }
+    ITEM {
+        id ItemID PK
+        simple Name
+        simple Category
+        simple Unit
+        simple UnitCost
+    }
+    SUPPLIER {
+        id SupplierID PK
+        simple Name
+        simple TaxNo
+        simple Email
+        composite Address "(Street, District, City, PostalCode)"
+        multivalued Phone "{Phone}"
+    }
+    PURCHASE_ORDER {
+        id PurchaseOrderID PK
+        simple OrderDate
+        simple ExpectedDate
+        simple Status
+        derived TotalAmount "[TotalAmount]"
+    }
+    STOCK_TRANSFER {
+        id TransferID PK
+        simple TransferDate
+        simple Status
+    }
+    USER_ACCOUNT {
+        id UserID PK
+        simple Username
+        simple PasswordHash
+        simple PasswordSalt
+        simple Role
+        simple IsActive
+        simple CreatedAt
+        simple LastLoginAt
+    }
+    AUDIT_LOG {
+        id AuditID PK
+        simple TableName
+        simple RecordID
+        simple Operation
+        simple OldValue
+        simple NewValue
+        simple ChangedAt
+        simple ChangedBy
+    }
+
+    BRANCH ||--o{ STAFF : "Employs"
+    STAFF ||--o| BRANCH : "Manages (StartDate)"
+    BRANCH ||--|{ ROOM : "Has (identifying)"
+    STAFF ||--o{ DOCTOR_SCHEDULE : "Works on"
+    BRANCH ||--o{ DOCTOR_SCHEDULE : "Hosts"
+    PATIENT ||--o{ APPOINTMENT : "Books"
+    DOCTOR_SCHEDULE ||--o{ APPOINTMENT : "Is scheduled under"
+    STAFF |o--o{ APPOINTMENT : "Registers"
+    APPOINTMENT |o--o| APPOINTMENT : "Reschedules (Original / Rescheduled)"
+    APPOINTMENT ||--o| EXAMINATION : "Results in"
+    EXAMINATION }o--o{ LAB_TEST : "Requests (ResultValue, ResultAt)"
+    EXAMINATION ||--o{ PROCEDURE : "Orders"
+    PROCEDURE_TYPE ||--o{ PROCEDURE : "Is of type"
+    STAFF ||--o{ PROCEDURE : "Performs"
+    ROOM ||--o{ PROCEDURE : "Takes place in"
+    DEVICE ||--o{ PROCEDURE : "Uses"
+    SERVICE ||--o| LAB_TEST : "ISA: d, partial"
+    SERVICE ||--o| PROCEDURE_TYPE : "ISA: d, partial"
+    SERVICE }o--o{ ITEM : "Consumes (QuantityPerUse)"
+    INSURANCE_COMPANY }o--o{ SERVICE : "Covers (CoveragePercent)"
+    PATIENT }o--o{ INSURANCE_COMPANY : "Holds policy (PolicyNo, ValidFrom, ValidTo)"
+    EXAMINATION ||--o| INVOICE : "Is billed in"
+    INSURANCE_COMPANY |o--o{ INVOICE : "Is charged"
+    INVOICE }o--|{ SERVICE : "Includes (Quantity, UnitPrice, InsurerShare, PatientShare)"
+    STAFF ||--o{ INVOICE : "Prepares"
+    ROOM ||--o{ DEVICE : "Houses"
+    BRANCH }o--o{ ITEM : "Stocks (QuantityOnHand, CriticalLevel)"
+    SUPPLIER }o--o{ ITEM : "Supplies (UnitPrice, LeadTimeDays)"
+    STAFF ||--o{ PURCHASE_ORDER : "Places"
+    SUPPLIER ||--o{ PURCHASE_ORDER : "Fulfils"
+    BRANCH ||--o{ PURCHASE_ORDER : "Is delivered to"
+    PURCHASE_ORDER }o--|{ ITEM : "Contains (OrderedQty, UnitPrice, ReceivedQty, ReceivedAt)"
+    BRANCH ||--o{ STOCK_TRANSFER : "Sends"
+    BRANCH ||--o{ STOCK_TRANSFER : "Receives"
+    STOCK_TRANSFER }o--|{ ITEM : "Moves (Quantity)"
+    STAFF ||--o{ STOCK_TRANSFER : "Initiates"
+    STAFF |o--o| USER_ACCOUNT : "Has account"
+    PATIENT |o--o| USER_ACCOUNT : "Has account"

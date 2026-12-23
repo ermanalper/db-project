@@ -10,13 +10,28 @@ ON PurchaseOrderLine
 AFTER UPDATE
 AS
 BEGIN
-	UPDATE bs
-	SET bs.QuantityOnHand = bs.QuantityOnHand + ISNULL(i.ReceivedQty, 0) - ISNULL(d.ReceivedQty, 0)
-	FROM BranchStock bs
-	JOIN Inserted i ON i.ItemID = bs.ItemID
+	SET NOCOUNT ON;
+
+	-- one row per branch and item: two orders can deliver the same item to the same branch
+	DECLARE @Diff TABLE (BranchID int, ItemID int, Qty decimal(12,2));
+	INSERT INTO @Diff
+	SELECT po.DeliveryBranchID, i.ItemID, SUM(ISNULL(i.ReceivedQty, 0) - ISNULL(d.ReceivedQty, 0))
+	FROM Inserted i
 	JOIN Deleted d ON d.PurchaseOrderID = i.PurchaseOrderID AND d.ItemID = i.ItemID
 	JOIN PurchaseOrder po ON po.PurchaseOrderID = i.PurchaseOrderID
-	WHERE bs.BranchID = po.DeliveryBranchID
+	GROUP BY po.DeliveryBranchID, i.ItemID
+	HAVING SUM(ISNULL(i.ReceivedQty, 0) - ISNULL(d.ReceivedQty, 0)) <> 0;
+
+	UPDATE bs
+	SET bs.QuantityOnHand = bs.QuantityOnHand + x.Qty
+	FROM BranchStock bs
+	JOIN @Diff x ON x.BranchID = bs.BranchID AND x.ItemID = bs.ItemID;
+
+	-- first delivery of an item that the branch does not have yet
+	INSERT INTO BranchStock (BranchID, ItemID, QuantityOnHand, CriticalLevel)
+	SELECT x.BranchID, x.ItemID, x.Qty, 0
+	FROM @Diff x
+	WHERE NOT EXISTS (SELECT 1 FROM BranchStock bs WHERE bs.BranchID = x.BranchID AND bs.ItemID = x.ItemID);
 END
 
 GO

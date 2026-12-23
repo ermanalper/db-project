@@ -213,3 +213,13 @@ AS
 			  AND c.ServiceID = lt.ServiceID
 			  AND c.CoveragePercent > 0));
 GO
+
+
+-- V9: total amount of each purchase order (derived attribute PURCHASE_ORDER.TotalAmount)
+CREATE OR ALTER VIEW dbo.vw_PurchaseOrderTotals
+AS
+	SELECT PurchaseOrderID,
+		   CAST(SUM(OrderedQty * UnitPrice) AS decimal(12,2)) AS TotalAmount
+	FROM dbo.PurchaseOrderLine
+	GROUP BY PurchaseOrderID;
+GO
