@@ -547,7 +547,8 @@ CREATE TABLE AuditLog(
 	OldValue nvarchar(4000) NOT NULL,
 	NewValue nvarchar(4000) NULL, -- NULL if the row is deleted
 	ChangedAt datetime2 NOT NULL CONSTRAINT DF_AuditLog_ChangedAt DEFAULT SYSDATETIME(),
-	ChangedBy nvarchar(128) NOT NULL CONSTRAINT DF_AuditLog_ChangedBy DEFAULT SUSER_SNAME(),
+	ChangedBy nvarchar(128) NOT NULL CONSTRAINT DF_AuditLog_ChangedBy
+	DEFAULT ISNULL(CAST(SESSION_CONTEXT(N'AppUser') AS nvarchar(128)), SUSER_SNAME()), -- user of the web application, else the SQL login
 	CONSTRAINT CK_AuditLog_ValidOperation CHECK (Operation IN ('UPDATE', 'DELETE')),
 	CONSTRAINT CK_AuditLog_NewValueNullIfDelete CHECK ((Operation = 'DELETE' AND NewValue IS NULL) OR (Operation = 'UPDATE' AND NewValue IS NOT NULL)),
 	CONSTRAINT PK_AuditLog PRIMARY KEY (AuditID)

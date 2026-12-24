@@ -258,3 +258,15 @@ AS
 	FROM dbo.Staff s
 	JOIN dbo.Branch b ON b.BranchID = s.BranchID;
 GO
+
+-- V13: audit log with the changed fields as text (old -> new); a deleted row shows all its old values
+CREATE OR ALTER VIEW dbo.vw_AuditLog
+AS
+	SELECT l.AuditID, l.ChangedAt, l.ChangedBy, l.TableName, l.RecordID, l.Operation,
+		   CASE WHEN l.Operation = 'DELETE' THEN l.OldValue ELSE c.Changes COLLATE DATABASE_DEFAULT END AS Changes
+	FROM dbo.AuditLog l
+	OUTER APPLY (SELECT STRING_AGG(CONCAT(o.[key], ': ', ISNULL(o.value, N'-'), N' -> ', ISNULL(n.value, N'-')), ', ') AS Changes
+				 FROM OPENJSON(l.OldValue) o
+				 JOIN OPENJSON(l.NewValue) n ON n.[key] = o.[key]
+				 WHERE ISNULL(o.value, N'') <> ISNULL(n.value, N'')) c;
+GO
