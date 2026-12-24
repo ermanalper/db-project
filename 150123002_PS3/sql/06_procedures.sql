@@ -731,3 +731,86 @@ BEGIN
 	RETURN 0; -- deleted
 END
 GO
+
+-- P17: add a staff member (@StaffID NULL) or edit one
+-- on edit @IdentityNo NULL keeps the old number and @StaffType is ignored:
+-- the schedule and the role of the user account depend on the type
+CREATE OR ALTER PROCEDURE dbo.sp_SaveStaff
+	@StaffID int,
+	@IdentityNo varchar(11),
+	@FirstName nvarchar(50),
+	@LastName nvarchar(50),
+	@StaffType nvarchar(30),
+	@Specialty nvarchar(30),
+	@Title nvarchar(10),
+	@Email varchar(40),
+	@HireDate date,
+	@BranchID int,
+	@SavedStaffID int OUTPUT
+AS
+BEGIN
+	SET NOCOUNT ON;
+	SET @SavedStaffID = NULL;
+
+	IF EXISTS (SELECT 1 FROM dbo.Staff
+			   WHERE IdentityNo = @IdentityNo AND (@StaffID IS NULL OR StaffID <> @StaffID))
+		RETURN 1; -- another staff member has this identity number
+
+	IF @StaffID IS NULL
+	BEGIN
+		INSERT INTO dbo.Staff (IdentityNo, FirstName, LastName, StaffType, Specialty, Title, Email, HireDate, BranchID)
+		VALUES (@IdentityNo, @FirstName, @LastName, @StaffType, @Specialty, @Title, @Email, @HireDate, @BranchID);
+
+		SET @SavedStaffID = SCOPE_IDENTITY();
+		RETURN 0; -- added
+	END;
+
+	-- BR-09: a branch manager works in the branch (T8 checks this only when Branch changes)
+	IF EXISTS (SELECT 1 FROM dbo.Branch WHERE ManagerStaffID = @StaffID AND BranchID <> @BranchID)
+		RETURN 2;
+
+	UPDATE dbo.Staff
+	SET IdentityNo = ISNULL(@IdentityNo, IdentityNo), FirstName = @FirstName, LastName = @LastName,
+		Specialty = @Specialty, Title = @Title, Email = @Email, HireDate = @HireDate, BranchID = @BranchID
+	WHERE StaffID = @StaffID;
+
+	IF @@ROWCOUNT = 0
+		RETURN 3; -- staff member not found
+
+	SET @SavedStaffID = @StaffID;
+	RETURN 0; -- edited
+END
+GO
+
+-- P18: deactivate a staff member and close the user account in one transaction
+CREATE OR ALTER PROCEDURE dbo.sp_DeleteStaff
+	@StaffID int
+AS
+BEGIN
+	SET NOCOUNT ON;
+	SET XACT_ABORT ON;
+
+	IF NOT EXISTS (SELECT 1 FROM dbo.Staff WHERE StaffID = @StaffID AND IsActive = 1)
+		RETURN 3; -- not found or already inactive
+
+	IF EXISTS (SELECT 1 FROM dbo.Branch WHERE ManagerStaffID = @StaffID)
+		RETURN 1; -- every branch needs its manager
+
+	IF EXISTS (SELECT 1 FROM dbo.Appointment a
+			   JOIN dbo.DoctorSchedule ds ON ds.ScheduleID = a.ScheduleID
+			   WHERE ds.StaffID = @StaffID AND a.Status = 'scheduled' AND a.AppointmentStart > SYSDATETIME())
+		RETURN 2; -- doctor with upcoming appointments
+
+	BEGIN TRY
+		BEGIN TRAN;
+		DELETE FROM dbo.Staff WHERE StaffID = @StaffID; -- T5 sets IsActive = 0 instead
+		UPDATE dbo.UserAccount SET IsActive = 0 WHERE StaffID = @StaffID;
+		COMMIT;
+		RETURN 0; -- deactivated
+	END TRY
+	BEGIN CATCH
+		IF @@TRANCOUNT > 0 ROLLBACK;
+		THROW;
+	END CATCH;
+END
+GO

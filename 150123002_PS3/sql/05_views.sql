@@ -247,3 +247,14 @@ AS
 	JOIN dbo.vw_PatientsWoIdNo p ON p.PatientID = a.PatientID -- V6: masked identity number
 	WHERE a.Status <> 'cancelled';
 GO
+
+-- V12: staff list with the branch name and masked identity number
+CREATE OR ALTER VIEW dbo.vw_StaffList
+AS
+	SELECT s.StaffID,
+		   CONCAT(LEFT(s.IdentityNo, 3), '******', RIGHT(s.IdentityNo, 2)) AS IdentityNo,
+		   s.FirstName, s.LastName, s.StaffType, s.Specialty, s.Title, s.Email, s.HireDate, s.IsActive,
+		   s.BranchID, b.Name AS Branch
+	FROM dbo.Staff s
+	JOIN dbo.Branch b ON b.BranchID = s.BranchID;
+GO
