@@ -223,3 +223,17 @@ AS
 	FROM dbo.PurchaseOrderLine
 	GROUP BY PurchaseOrderID;
 GO
+
+-- V10: one appointment with the names and the doctor id (manage screen of the web application)
+CREATE OR ALTER VIEW dbo.vw_AppointmentDetails
+AS
+	SELECT a.AppointmentID, a.AppointmentStart, a.Status, a.Channel, a.CancelReason,
+		   p.PatientID, p.FirstName + N' ' + p.LastName AS Patient,
+		   d.StaffID AS DoctorID, d.Title + N' ' + d.FirstName + N' ' + d.LastName AS Doctor,
+		   b.Name AS Branch
+	FROM dbo.Appointment a
+	JOIN dbo.Patient p         ON p.PatientID = a.PatientID
+	JOIN dbo.DoctorSchedule ds ON ds.ScheduleID = a.ScheduleID
+	JOIN dbo.Staff d           ON d.StaffID = ds.StaffID
+	JOIN dbo.Branch b          ON b.BranchID = ds.BranchID;
+GO

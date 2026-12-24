@@ -640,3 +640,25 @@ BEGIN
 	UPDATE dbo.UserAccount SET LastLoginAt = SYSDATETIME() WHERE UserID = @UserID;
 END
 GO
+
+-- P14: cancel a scheduled appointment (the row stays; 'rescheduled' is set only by P2)
+CREATE OR ALTER PROCEDURE dbo.sp_CancelAppointment
+	@AppointmentID int,
+	@CancelReason varchar(20)
+AS
+BEGIN
+	SET NOCOUNT ON;
+
+	IF @CancelReason IS NULL OR @CancelReason NOT IN ('patient_request', 'clinic_request')
+		RETURN 1; -- invalid reason
+
+	UPDATE dbo.Appointment
+	SET Status = 'cancelled', CancelledAt = SYSDATETIME(), CancelReason = @CancelReason
+	WHERE AppointmentID = @AppointmentID AND Status = 'scheduled';
+
+	IF @@ROWCOUNT = 0
+		RETURN 3; -- appointment not found or not scheduled (same code as P2)
+
+	RETURN 0; -- success
+END
+GO
