@@ -1,4 +1,4 @@
-﻿##### CSE3055 PS3 run started: 2026-12-23 20:14:34 | server alprWin11 | 16.0.1000.6
+﻿##### CSE3055 PS3 run started: 2026-12-24 21:00:16 | server alprWin11 | 16.0.1000.6
 ##### 01_create_database
 Changed database context to 'master'.
 Nonqualified transactions are being rolled back. Estimated rollback completion: 0%.
@@ -460,6 +460,31 @@ ViewAppointments|DirectAppointments
 342|342
 
 (1 rows affected)
+=== V9 vw_PurchaseOrderTotals ===
+PurchaseOrderID|TotalAmount
+---------------|-----------
+1|1610.00
+2|1200.00
+3|420.00
+4|960.00
+5|3750.00
+6|10731.50
+7|8040.00
+8|6670.00
+9|6431.10
+10|118587.50
+
+(10 rows affected)
+TotalRows
+---------
+45
+
+(1 rows affected)
+Orders|ViewTotal|DirectTotal
+------|---------|-----------
+45|708561.55|708561.5500
+
+(1 rows affected)
 === T1 tr_Appointment_Audit ===
 AppointmentID|Status|Channel
 -------------|------|-------
@@ -532,6 +557,12 @@ PurchaseOrderID|ItemID|OrderedQty|ReceivedQty
 (2 rows affected)
 
 (2 rows affected)
+BranchID|ItemID|QuantityOnHand
+--------|------|--------------
+1|7|215.00
+2|5|2500.00
+
+(2 rows affected)
 
 (2 rows affected)
 BranchID|ItemID|QuantityOnHand
@@ -541,13 +572,18 @@ BranchID|ItemID|QuantityOnHand
 
 (2 rows affected)
 
-(2 rows affected)
-
-(2 rows affected)
+(1 rows affected)
 BranchID|ItemID|QuantityOnHand
 --------|------|--------------
-1|7|215.00
-2|5|2500.00
+1|7|15.00
+
+(1 rows affected)
+
+(3 rows affected)
+BranchID|ItemID|QuantityOnHand
+--------|------|--------------
+1|7|265.00
+6|20|500.00
 
 (2 rows affected)
 === T5 tr_SoftDeleteStaff ===
@@ -1694,7 +1730,7 @@ StockAfter_Same
 === SUMMARY: object counts ===
 Tables|Views|Triggers|InsteadOfTriggers|Procedures|ScalarFunctions|TableFunctions
 ------|-----|--------|-----------------|----------|---------------|--------------
-39|8|12|1|12|1|2
+39|9|12|1|13|1|2
 PrimaryKeys|CompositePKs|UniqueConstraints|ForeignKeys|CheckConstraints|DefaultConstraints|IdentityColumns|ComputedColumns|PersistedComputed
 -----------|------------|-----------------|-----------|----------------|------------------|---------------|---------------|-----------------
 39|20|10|57|71|10|10|2|1
@@ -1747,4 +1783,4 @@ TotalRows
 ---------
 4129
 === SUMMARY: end ===
-##### CSE3055 PS3 run finished: 2026-12-23 20:14:45
+##### CSE3055 PS3 run finished: 2026-12-24 21:00:27
