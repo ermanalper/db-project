@@ -237,3 +237,13 @@ AS
 	JOIN dbo.Staff d           ON d.StaffID = ds.StaffID
 	JOIN dbo.Branch b          ON b.BranchID = ds.BranchID;
 GO
+
+-- V11: patients of each doctor (at least one appointment that is not cancelled)
+CREATE OR ALTER VIEW dbo.vw_DoctorPatients
+AS
+	SELECT DISTINCT ds.StaffID AS DoctorID, p.*
+	FROM dbo.Appointment a
+	JOIN dbo.DoctorSchedule ds   ON ds.ScheduleID = a.ScheduleID
+	JOIN dbo.vw_PatientsWoIdNo p ON p.PatientID = a.PatientID -- V6: masked identity number
+	WHERE a.Status <> 'cancelled';
+GO
