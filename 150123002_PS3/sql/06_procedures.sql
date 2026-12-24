@@ -391,6 +391,7 @@ GO
 -- P7: appointment search with optional filters, whitelisted sort and paging
 CREATE OR ALTER PROCEDURE dbo.sp_SearchAppointments
 	@PatientName nvarchar(50) = NULL,   -- prefix of first or last name
+	@PatientID int = NULL,
 	@DoctorID int = NULL,
 	@BranchID int = NULL,
 	@Status varchar(20) = NULL,
@@ -426,6 +427,7 @@ BEGIN
 	JOIN dbo.Staff d           ON d.StaffID = ds.StaffID
 	JOIN dbo.Branch b          ON b.BranchID = ds.BranchID
 	WHERE 1 = 1';
+	IF @PatientID   IS NOT NULL SET @FromWhere += N' AND p.PatientID = @PatientID';
 	IF @PatientName IS NOT NULL SET @FromWhere += N' AND (p.FirstName LIKE @PatientName + N''%'' OR p.LastName LIKE @PatientName + N''%'')';
 	IF @DoctorID    IS NOT NULL SET @FromWhere += N' AND ds.StaffID = @DoctorID';
 	IF @BranchID    IS NOT NULL SET @FromWhere += N' AND ds.BranchID = @BranchID';
@@ -444,9 +446,9 @@ BEGIN
 	OFFSET @Offset ROWS FETCH NEXT @PageSize ROWS ONLY;';
 
 	EXEC sp_executesql @Sql,
-		N'@PatientName nvarchar(50), @DoctorID int, @BranchID int, @Status varchar(20),
+		N'@PatientName nvarchar(50), @PatientID int, @DoctorID int, @BranchID int, @Status varchar(20),
 		  @FromDate date, @ToDate date, @Offset int, @PageSize int, @Total int OUTPUT',
-		@PatientName, @DoctorID, @BranchID, @Status, @FromDate, @ToDate, @Offset, @PageSize,
+		@PatientName, @PatientID, @DoctorID, @BranchID, @Status, @FromDate, @ToDate, @Offset, @PageSize,
 		@TotalRows OUTPUT;
 END;
 GO
@@ -627,4 +629,14 @@ BEGIN
 	LEFT JOIN Performed p  ON p.ServiceID = pt.ServiceID
 	ORDER BY TotalMaterialCost DESC, s.ServiceID;
 END;
+GO
+
+-- P13: last login time of an account (the web application calls it after a successful login)
+CREATE OR ALTER PROCEDURE dbo.sp_RecordLogin
+	@UserID int
+AS
+BEGIN
+	SET NOCOUNT ON;
+	UPDATE dbo.UserAccount SET LastLoginAt = SYSDATETIME() WHERE UserID = @UserID;
+END
 GO
