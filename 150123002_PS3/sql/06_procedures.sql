@@ -662,3 +662,72 @@ BEGIN
 	RETURN 0; -- success
 END
 GO
+
+-- P15: add a patient (@PatientID NULL) or edit one
+-- on edit @IdentityNo NULL keeps the old number: the receptionist sees it only masked (V6)
+CREATE OR ALTER PROCEDURE dbo.sp_SavePatient
+	@PatientID int,
+	@IdentityNo varchar(11),
+	@FirstName nvarchar(50),
+	@LastName nvarchar(50),
+	@BirthDate date,
+	@Sex varchar(1),
+	@Email varchar(40),
+	@Street nvarchar(100),
+	@District nvarchar(50),
+	@City nvarchar(50),
+	@PostalCode varchar(20),
+	@BloodType varchar(3),
+	@SavedPatientID int OUTPUT
+AS
+BEGIN
+	SET NOCOUNT ON;
+	SET @SavedPatientID = NULL;
+
+	IF EXISTS (SELECT 1 FROM dbo.Patient
+			   WHERE IdentityNo = @IdentityNo AND (@PatientID IS NULL OR PatientID <> @PatientID))
+		RETURN 1; -- another patient has this identity number
+
+	IF @PatientID IS NULL
+	BEGIN
+		INSERT INTO dbo.Patient (IdentityNo, FirstName, LastName, BirthDate, Sex, Email, Street, District, City, PostalCode, BloodType)
+		VALUES (@IdentityNo, @FirstName, @LastName, @BirthDate, @Sex, @Email, @Street, @District, @City, @PostalCode, @BloodType);
+
+		SET @SavedPatientID = SCOPE_IDENTITY();
+		RETURN 0; -- added
+	END;
+
+	UPDATE dbo.Patient
+	SET IdentityNo = ISNULL(@IdentityNo, IdentityNo), FirstName = @FirstName, LastName = @LastName,
+		BirthDate = @BirthDate, Sex = @Sex, Email = @Email, Street = @Street, District = @District,
+		City = @City, PostalCode = @PostalCode, BloodType = @BloodType
+	WHERE PatientID = @PatientID;
+
+	IF @@ROWCOUNT = 0
+		RETURN 3; -- patient not found
+
+	SET @SavedPatientID = @PatientID;
+	RETURN 0; -- edited
+END
+GO
+
+-- P16: delete a patient registered by mistake; a patient with appointments or policies is never deleted
+CREATE OR ALTER PROCEDURE dbo.sp_DeletePatient
+	@PatientID int
+AS
+BEGIN
+	SET NOCOUNT ON;
+
+	IF EXISTS (SELECT 1 FROM dbo.Appointment WHERE PatientID = @PatientID)
+		OR EXISTS (SELECT 1 FROM dbo.InsurancePolicy WHERE PatientID = @PatientID)
+		RETURN 2; -- patient has records
+
+	-- phones, allergies, chronic conditions and the user account go with the patient (ON DELETE CASCADE)
+	DELETE FROM dbo.Patient WHERE PatientID = @PatientID;
+
+	IF @@ROWCOUNT = 0
+		RETURN 3; -- patient not found
+
+	RETURN 0; -- deleted
+END
+GO
