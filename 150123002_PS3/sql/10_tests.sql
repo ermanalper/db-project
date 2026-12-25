@@ -119,6 +119,30 @@ SELECT (SELECT COUNT(*) FROM dbo.PurchaseOrder) AS Orders,
 	   (SELECT SUM(OrderedQty * UnitPrice) FROM dbo.PurchaseOrderLine) AS DirectTotal;
 GO
 
+PRINT '=== V14 vw_PurchaseOrderLines ===';
+SELECT TOP (10) * FROM dbo.vw_PurchaseOrderLines ORDER BY PurchaseOrderID, ItemID;
+SELECT COUNT(*) AS TotalRows FROM dbo.vw_PurchaseOrderLines;
+-- check: one row per order line, remaining = ordered - received
+SELECT (SELECT COUNT(*) FROM dbo.PurchaseOrderLine) AS OrderLines,
+	   (SELECT SUM(RemainingQty) FROM dbo.vw_PurchaseOrderLines) AS ViewRemaining,
+	   (SELECT SUM(OrderedQty - ISNULL(ReceivedQty, 0)) FROM dbo.PurchaseOrderLine) AS DirectRemaining;
+-- the receive screen of the application: lines of the open orders (order 4 is one of them)
+SELECT PurchaseOrderID, Status, Supplier, Branch, Item, OrderedQty, ReceivedQty, RemainingQty
+FROM dbo.vw_PurchaseOrderLines
+WHERE Status IN ('sent', 'partially_received')
+ORDER BY PurchaseOrderID, ItemID;
+GO
+PRINT '=== V15 vw_SupplierList ===';
+SELECT TOP (10) * FROM dbo.vw_SupplierList ORDER BY SupplierID;
+SELECT COUNT(*) AS TotalRows FROM dbo.vw_SupplierList;
+-- check: no join fan-out, the counts in the view equal the counts in the tables
+SELECT (SELECT COUNT(*) FROM dbo.Supplier) AS Suppliers,
+	   (SELECT SUM(Items) FROM dbo.vw_SupplierList) AS ViewItems,
+	   (SELECT COUNT(*) FROM dbo.SupplierItem) AS DirectItems,
+	   (SELECT SUM(Orders) FROM dbo.vw_SupplierList) AS ViewOrders,
+	   (SELECT COUNT(*) FROM dbo.PurchaseOrder) AS DirectOrders;
+GO
+
 /* ---------- Triggers: before -> multi-row statement -> after (+ violation) ---------- */
 PRINT '=== T1 tr_Appointment_Audit ===';
 BEGIN TRAN;   -- rolled back at the end so later tests see the original data
@@ -579,6 +603,55 @@ EXEC dbo.sp_DeviceAndProcedureReport @FromDate = '2026-11-30', @ToDate = '2026-1
 -- error: missing range
 BEGIN TRY EXEC dbo.sp_DeviceAndProcedureReport @FromDate = NULL, @ToDate = '2026-12-20'; END TRY
 BEGIN CATCH PRINT 'EXPECTED ERROR: ' + ERROR_MESSAGE(); END CATCH
+GO
+
+PRINT '=== P19 sp_SaveSupplier ===';
+-- successful calls inside a transaction that is rolled back, so later tests see the original suppliers
+BEGIN TRAN;
+	DECLARE @rc int, @id int;
+	SELECT MAX(SupplierID) AS MaxSupplierID_Before FROM dbo.Supplier;                      -- 55
+	EXEC @rc = dbo.sp_SaveSupplier NULL, N'Test Medikal', '9990001112', 'info@testmedikal.com',
+		N'Test Cd. 1', N'Kadıköy', N'İstanbul', '34710', @id OUTPUT;
+	SELECT @rc AS Add_Expect0, @id AS NewSupplierID_Expect56;                             -- MAX + 1
+	EXEC @rc = dbo.sp_SaveSupplier @id, N'Test Medikal A.S.', '9990001112', NULL,
+		N'Test Cd. 2', N'Kadıköy', N'İstanbul', '34710', @id OUTPUT;
+	SELECT @rc AS Edit_Expect0, SupplierID, Name, Email, Street
+	FROM dbo.Supplier WHERE SupplierID = @id;                                              -- new name, no email
+ROLLBACK;
+GO
+-- failing calls (P19 rolls back its own transaction, nothing changes)
+DECLARE @rc int, @id int, @TaxNo varchar(10) = (SELECT TaxNo FROM dbo.Supplier WHERE SupplierID = 1);
+EXEC @rc = dbo.sp_SaveSupplier NULL, N'Copy', @TaxNo, NULL, N'x', N'x', N'x', '1', @id OUTPUT;
+SELECT @rc AS TaxNoOfSupplier1_Expect1;
+EXEC @rc = dbo.sp_SaveSupplier 999, N'x', '9990001113', NULL, N'x', N'x', N'x', '1', @id OUTPUT;
+SELECT @rc AS NotFound_Expect3;
+-- error: invalid e-mail -> CK_Supplier_EmailFormat, rolled back
+BEGIN TRY
+	EXEC dbo.sp_SaveSupplier NULL, N'Bad Mail', '9990001114', 'not-an-email', N'x', N'x', N'x', '1', @id OUTPUT;
+END TRY
+BEGIN CATCH PRINT 'EXPECTED ERROR: ' + ERROR_MESSAGE(); END CATCH
+SELECT COUNT(*) AS Suppliers_Expect55 FROM dbo.Supplier;
+GO
+
+PRINT '=== P20 sp_DeleteSupplier ===';
+BEGIN TRAN;   -- rolled back so later tests see the original suppliers
+	DECLARE @rc int, @id int;
+	EXEC dbo.sp_SaveSupplier NULL, N'Delete Me Ltd', '9990002223', NULL, N'x', N'x', N'x', '1', @id OUTPUT;
+	INSERT INTO dbo.SupplierPhone (Phone, SupplierID) VALUES ('+905551112233', @id);
+	SELECT @id AS NewSupplierID,
+		   (SELECT COUNT(*) FROM dbo.SupplierPhone WHERE SupplierID = @id) AS Phones_Before;  -- 1
+	EXEC @rc = dbo.sp_DeleteSupplier @id;
+	SELECT @rc AS Delete_Expect0,
+		   (SELECT COUNT(*) FROM dbo.Supplier WHERE SupplierID = @id) AS Supplier_After,       -- 0
+		   (SELECT COUNT(*) FROM dbo.SupplierPhone WHERE SupplierID = @id) AS Phones_After;    -- 0 (ON DELETE CASCADE)
+ROLLBACK;
+GO
+-- failing calls: supplier with orders and items, unknown supplier
+DECLARE @rc int;
+EXEC @rc = dbo.sp_DeleteSupplier 1;
+SELECT @rc AS HasOrders_Expect2, (SELECT COUNT(*) FROM dbo.Supplier WHERE SupplierID = 1) AS StillThere_Expect1;
+EXEC @rc = dbo.sp_DeleteSupplier 999;
+SELECT @rc AS NotFound_Expect3;
 GO
 
 /* ---------- Functions ---------- */
