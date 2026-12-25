@@ -270,3 +270,34 @@ AS
 				 JOIN OPENJSON(l.NewValue) n ON n.[key] = o.[key]
 				 WHERE ISNULL(o.value, N'') <> ISNULL(n.value, N'')) c;
 GO
+
+
+-- V14: lines of the purchase orders with what is still to be received (purchasing screen)
+CREATE OR ALTER VIEW dbo.vw_PurchaseOrderLines
+AS
+	SELECT po.PurchaseOrderID, po.OrderDate, po.ExpectedDate, po.Status,
+		   po.SupplierID, s.Name AS Supplier, po.DeliveryBranchID AS BranchID, b.Name AS Branch,
+		   l.ItemID, it.Name AS Item, it.Unit, l.UnitPrice, l.OrderedQty,
+		   ISNULL(l.ReceivedQty, 0) AS ReceivedQty,
+		   l.OrderedQty - ISNULL(l.ReceivedQty, 0) AS RemainingQty,
+		   l.ReceivedAt
+	FROM dbo.PurchaseOrder po
+	JOIN dbo.PurchaseOrderLine l ON l.PurchaseOrderID = po.PurchaseOrderID
+	JOIN dbo.Supplier s          ON s.SupplierID = po.SupplierID
+	JOIN dbo.Branch b            ON b.BranchID = po.DeliveryBranchID
+	JOIN dbo.Item it             ON it.ItemID = l.ItemID;
+GO
+
+-- V15: suppliers with their phones and the number of items and orders (a supplier with orders cannot be deleted)
+CREATE OR ALTER VIEW dbo.vw_SupplierList
+AS
+	SELECT s.SupplierID, s.Name, s.TaxNo, s.Email, s.Street, s.District, s.City, s.PostalCode,
+		   ph.Phones, si.Items, po.Orders
+	FROM dbo.Supplier s
+	OUTER APPLY (SELECT STRING_AGG(sp.Phone, ', ') AS Phones
+				 FROM dbo.SupplierPhone sp WHERE sp.SupplierID = s.SupplierID) ph
+	CROSS APPLY (SELECT COUNT(*) AS Items
+				 FROM dbo.SupplierItem x WHERE x.SupplierID = s.SupplierID) si
+	CROSS APPLY (SELECT COUNT(*) AS Orders
+				 FROM dbo.PurchaseOrder o WHERE o.SupplierID = s.SupplierID) po;
+GO

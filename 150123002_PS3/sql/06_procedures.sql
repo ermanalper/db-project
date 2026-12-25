@@ -814,3 +814,88 @@ BEGIN
 	END CATCH;
 END
 GO
+
+
+-- P19: add a supplier (@SupplierID NULL) or edit one
+CREATE OR ALTER PROCEDURE dbo.sp_SaveSupplier
+	@SupplierID int,
+	@Name nvarchar(100),
+	@TaxNo varchar(10),
+	@Email varchar(50),
+	@Street nvarchar(100),
+	@District nvarchar(50),
+	@City nvarchar(50),
+	@PostalCode varchar(10),
+	@SavedSupplierID int OUTPUT
+AS
+BEGIN
+	SET NOCOUNT ON;
+	SET XACT_ABORT ON;
+	SET @SavedSupplierID = NULL;
+
+	BEGIN TRY
+		BEGIN TRAN;
+
+		IF EXISTS (SELECT 1 FROM dbo.Supplier WITH (UPDLOCK, HOLDLOCK)
+				   WHERE TaxNo = @TaxNo AND (@SupplierID IS NULL OR SupplierID <> @SupplierID))
+		BEGIN
+			ROLLBACK;
+			RETURN 1; -- another supplier has this tax number
+		END;
+
+		IF @SupplierID IS NULL
+		BEGIN
+			-- SupplierID is not IDENTITY: the next number is read under a lock that is held until COMMIT,
+			-- so two users adding a supplier at the same time cannot get the same number
+			SELECT @SavedSupplierID = ISNULL(MAX(SupplierID), 0) + 1
+			FROM dbo.Supplier WITH (UPDLOCK, HOLDLOCK);
+
+			INSERT INTO dbo.Supplier (SupplierID, Name, TaxNo, Email, Street, District, City, PostalCode)
+			VALUES (@SavedSupplierID, @Name, @TaxNo, @Email, @Street, @District, @City, @PostalCode);
+
+			COMMIT;
+			RETURN 0; -- added
+		END;
+
+		UPDATE dbo.Supplier
+		SET Name = @Name, TaxNo = @TaxNo, Email = @Email, Street = @Street,
+			District = @District, City = @City, PostalCode = @PostalCode
+		WHERE SupplierID = @SupplierID;
+
+		IF @@ROWCOUNT = 0
+		BEGIN
+			ROLLBACK;
+			RETURN 3; -- supplier not found
+		END;
+
+		SET @SavedSupplierID = @SupplierID;
+		COMMIT;
+		RETURN 0; -- edited
+	END TRY
+	BEGIN CATCH
+		IF @@TRANCOUNT > 0 ROLLBACK;
+		THROW; -- e.g. CK_Supplier_EmailFormat, CK_Supplier_ValidTaxNo
+	END CATCH;
+END
+GO
+
+-- P20: delete a supplier added by mistake; a supplier with items or orders is never deleted
+CREATE OR ALTER PROCEDURE dbo.sp_DeleteSupplier
+	@SupplierID int
+AS
+BEGIN
+	SET NOCOUNT ON;
+
+	IF EXISTS (SELECT 1 FROM dbo.PurchaseOrder WHERE SupplierID = @SupplierID)
+		OR EXISTS (SELECT 1 FROM dbo.SupplierItem WHERE SupplierID = @SupplierID)
+		RETURN 2; -- supplier has orders or items
+
+	-- the phones go with the supplier (ON DELETE CASCADE)
+	DELETE FROM dbo.Supplier WHERE SupplierID = @SupplierID;
+
+	IF @@ROWCOUNT = 0
+		RETURN 3; -- supplier not found
+
+	RETURN 0; -- deleted
+END
+GO
