@@ -14,34 +14,34 @@ members:
 tables:          # D1: >= 15 + AuditLog. type: transactional | master | lookup | log ; rows = count in the run log
   - {name: AuditLog, type: log, rows: 2}
   - {name: Appointment, type: transactional, rows: 342}
-  - {name: Branch, type: master, rows: 15}
+  - {name: Branch, type: lookup, rows: 15}
   - {name: BranchStock, type: transactional, rows: 125}
-  - {name: Coverage, type: master, rows: 225}
+  - {name: Coverage, type: lookup, rows: 225}
   - {name: Device, type: master, rows: 51}
   - {name: DeviceMaintenance, type: transactional, rows: 58}
   - {name: DoctorSchedule, type: master, rows: 32}
   - {name: Examination, type: transactional, rows: 231}
   - {name: ExaminationDiagnosis, type: transactional, rows: 393}
   - {name: ExaminationPrescription, type: transactional, rows: 226}
-  - {name: InsuranceCompany, type: master, rows: 15}
+  - {name: InsuranceCompany, type: lookup, rows: 15}
   - {name: InsurancePolicy, type: master, rows: 84}
   - {name: Invoice, type: transactional, rows: 231}
   - {name: InvoiceLine, type: transactional, rows: 524}
   - {name: InvoicePayment, type: transactional, rows: 247}
   - {name: Item, type: master, rows: 58}
   - {name: LabRequest, type: transactional, rows: 245}
-  - {name: LabTest, type: master, rows: 16}
+  - {name: LabTest, type: lookup, rows: 16}
   - {name: Patient, type: master, rows: 68}
   - {name: PatientAllergy, type: master, rows: 21}
   - {name: PatientChronicCondition, type: master, rows: 15}
   - {name: PatientPhone, type: master, rows: 77}
   - {name: Procedure, type: transactional, rows: 58}
-  - {name: ProcedureType, type: master, rows: 15}
+  - {name: ProcedureType, type: lookup, rows: 15}
   - {name: PurchaseOrder, type: transactional, rows: 45}
   - {name: PurchaseOrderLine, type: transactional, rows: 63}
-  - {name: Room, type: master, rows: 63}
-  - {name: Service, type: master, rows: 41}
-  - {name: ServiceItem, type: master, rows: 85}
+  - {name: Room, type: lookup, rows: 63}
+  - {name: Service, type: lookup, rows: 41}
+  - {name: ServiceItem, type: lookup, rows: 85}
   - {name: Staff, type: master, rows: 54}
   - {name: StaffLeave, type: transactional, rows: 17}
   - {name: StaffPhone, type: master, rows: 54}
@@ -80,7 +80,7 @@ check_constraints: ["CK_Patient_EmailFormat", "CK_Patient_BirthDateNotInFuture",
                     "CK_ExaminationPrescription_PosDurationDays", "CK_InvoicePayment_PosAmount",
                     "CK_InvoicePayment_ValidMethod", "CK_InsurancePolicy_ValidDates*", "CK_Coverage_ValidPercent",
                     "CK_LabRequest_ResultBothOrNone*", "CK_InvoiceLine_PosQuantity", "CK_InvoiceLine_PosPrice",
-                    "CK_InvoiceLine_PosShares*", "CK_InvoiceLine_SharesEqualTotal*", "CK_ServiceItem_PosQuantity",
+                    "CK_InvoiceLine_PosShares*", "CK_ServiceItem_PosQuantity",
                     "CK_BranchStock_PosQuantity", "CK_BranchStock_PosCriticalLevel", "CK_SupplierItem_PosPrice",
                     "CK_SupplierItem_PosLeadTime", "CK_PurchaseOrderLine_PosOrderedQty", "CK_PurchaseOrderLine_PosPrice",
                     "CK_PurchaseOrderLine_ValidReceivedQty*", "CK_StockTransfer_ValidStatus",
