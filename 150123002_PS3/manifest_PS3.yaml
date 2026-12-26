@@ -6,9 +6,9 @@ grrep_student_id: "150123002"
 database_name: CSE3055_150123002
 sql_server_version: "SQL Server 2022 Developer"   # what you used for the run log
 members:
+  - {student_id: "150123002", name: "Ali Faik Aksoy", email: "aliaxoy3@gmail.com"}
   - {student_id: "150123012", name: "Arda Cenker Karagöz", email: "ardacenkerkaragoz@gmail.com"}
   - {student_id: "150125826", name: "Erman Alper", email: "ermanalper6@gmail.com"}
-  - {student_id: "150123002", name: "Ali Faik Aksoy", email: "aliaxoy3@gmail.com"}
   
 
 tables:          # D1: >= 15 + AuditLog. type: transactional | master | lookup | log ; rows = count in the run log
