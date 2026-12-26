@@ -7,7 +7,7 @@ database_name: CSE3055_150123002
 sql_server_version: "SQL Server 2022 Developer"   # what you used for the run log
 members:
   - {student_id: "150123002", name: "Ali Faik Aksoy", email: "TODO"}
-  - {student_id: "150125826", name: "Erman Alper", email: "TODO"}
+  - {student_id: "150125826", name: "Erman Alper", email: "ermanalper6@gmail.com"}
   - {student_id: "150123012", name: "Arda Cenker Karagöz", email: "TODO"}
 
 tables:          # D1: >= 15 + AuditLog. type: transactional | master | lookup | log ; rows = count in the run log
@@ -193,11 +193,17 @@ ai_use:
     purpose: "first draft of the text and tables from the SQL files and the run log"
     member: "150123012"
     how_checked: "each statement was compared with the SQL files and the run log; the group edited the sections"
-  - tool: "TODO"
-    where: "TODO: objects of 150125826"
-    purpose: "TODO"
+  - tool: "Claude (Anthropic)"
+    where: "Web HTML"
+    purpose: "Design the graphical interface"
     member: "150125826"
-    how_checked: "TODO"
+    how_checked: "Surfed through all pages and see if everything looked good"
+  - tool: "Claude (Anthropic)"
+    where: "Stored Procedures and SQL Functions"
+    purpose: "Write the missing SPs and functions"
+    member: "150125826"
+    how_checked: "Ran SQL tests that are written by hand, see if everything is working as the tests want"
+
 statement: >-
   We declare that every use of AI tools in this submission is listed above, that everything not listed is our own
   work, and that every member of the group understands and can explain and modify every part of this submission

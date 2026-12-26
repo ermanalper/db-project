@@ -119,6 +119,62 @@ SELECT (SELECT COUNT(*) FROM dbo.PurchaseOrder) AS Orders,
 	   (SELECT SUM(OrderedQty * UnitPrice) FROM dbo.PurchaseOrderLine) AS DirectTotal;
 GO
 
+PRINT '=== V10 vw_AppointmentDetails ===';
+SELECT TOP (10) * FROM dbo.vw_AppointmentDetails ORDER BY AppointmentID;
+SELECT COUNT(*) AS TotalRows FROM dbo.vw_AppointmentDetails;
+-- check: the joins lose or repeat no appointment
+SELECT (SELECT COUNT(*) FROM dbo.vw_AppointmentDetails) AS ViewRows,
+	   (SELECT COUNT(DISTINCT AppointmentID) FROM dbo.vw_AppointmentDetails) AS ViewAppointments,
+	   (SELECT COUNT(*) FROM dbo.Appointment) AS DirectAppointments;
+GO
+
+PRINT '=== V11 vw_DoctorPatients ===';
+SELECT TOP (10) * FROM dbo.vw_DoctorPatients ORDER BY DoctorID, PatientID;
+SELECT COUNT(*) AS TotalRows FROM dbo.vw_DoctorPatients;
+-- check: every doctor-patient pair appears once, whatever the number of appointments
+SELECT (SELECT COUNT(*) FROM dbo.vw_DoctorPatients) AS ViewPairs,
+	   (SELECT COUNT(*) FROM (SELECT ds.StaffID, a.PatientID
+							  FROM dbo.Appointment a JOIN dbo.DoctorSchedule ds ON ds.ScheduleID = a.ScheduleID
+							  WHERE a.Status <> 'cancelled' GROUP BY ds.StaffID, a.PatientID) x) AS DirectPairs;
+-- a patient whose appointments with doctor 1 are all cancelled is not a patient of doctor 1 any more
+BEGIN TRAN;
+	DECLARE @PatientID int = (SELECT MIN(PatientID) FROM dbo.vw_DoctorPatients WHERE DoctorID = 1);
+	SELECT COUNT(*) AS Before_Expect1 FROM dbo.vw_DoctorPatients WHERE DoctorID = 1 AND PatientID = @PatientID;
+	UPDATE a SET Status = 'cancelled', CancelledAt = SYSDATETIME(), CancelReason = 'clinic_request'
+	FROM dbo.Appointment a JOIN dbo.DoctorSchedule ds ON ds.ScheduleID = a.ScheduleID
+	WHERE ds.StaffID = 1 AND a.PatientID = @PatientID AND a.Status <> 'cancelled';
+	SELECT COUNT(*) AS After_Expect0 FROM dbo.vw_DoctorPatients WHERE DoctorID = 1 AND PatientID = @PatientID;
+ROLLBACK;
+GO
+
+PRINT '=== V12 vw_StaffList ===';
+SELECT TOP (10) * FROM dbo.vw_StaffList ORDER BY StaffID;
+SELECT COUNT(*) AS TotalRows FROM dbo.vw_StaffList;
+-- check: inactive staff are listed too, and no real identity number is shown
+SELECT (SELECT COUNT(*) FROM dbo.vw_StaffList WHERE IsActive = 0) AS ViewInactive,
+	   (SELECT COUNT(*) FROM dbo.Staff WHERE IsActive = 0) AS DirectInactive,
+	   (SELECT COUNT(*) FROM dbo.vw_StaffList v JOIN dbo.Staff s ON s.StaffID = v.StaffID
+		WHERE v.IdentityNo = s.IdentityNo) AS NotMasked_Expect0;
+GO
+
+PRINT '=== V13 vw_AuditLog ===';
+SELECT TOP (10) * FROM dbo.vw_AuditLog ORDER BY AuditID;
+SELECT COUNT(*) AS TotalRows FROM dbo.vw_AuditLog;
+BEGIN TRAN;   -- rolled back, so the audit log stays as it was
+	DECLARE @LastAudit int = ISNULL((SELECT MAX(AuditID) FROM dbo.AuditLog), 0);
+	-- a change from the web application: only the changed field is shown, with the user of the application
+	EXEC sp_set_session_context N'AppUser', N'ayse.celik';
+	UPDATE dbo.Appointment SET Channel = 'online' WHERE AppointmentID = 9;                       -- phone -> online
+	-- a change without the web application: ChangedBy is the SQL login
+	EXEC sp_set_session_context N'AppUser', NULL;
+	DELETE FROM dbo.Appointment WHERE AppointmentID = 9;                                         -- shows all old values
+	SELECT RecordID, Operation, Changes,
+		   CASE WHEN ChangedBy = N'ayse.celik' THEN 'application user'
+				WHEN ChangedBy = SUSER_SNAME() THEN 'SQL login' END AS ChangedByIs
+	FROM dbo.vw_AuditLog WHERE AuditID > @LastAudit ORDER BY AuditID;
+ROLLBACK;
+GO
+
 PRINT '=== V14 vw_PurchaseOrderLines ===';
 SELECT TOP (10) * FROM dbo.vw_PurchaseOrderLines ORDER BY PurchaseOrderID, ItemID;
 SELECT COUNT(*) AS TotalRows FROM dbo.vw_PurchaseOrderLines;
@@ -603,6 +659,152 @@ EXEC dbo.sp_DeviceAndProcedureReport @FromDate = '2026-11-30', @ToDate = '2026-1
 -- error: missing range
 BEGIN TRY EXEC dbo.sp_DeviceAndProcedureReport @FromDate = NULL, @ToDate = '2026-12-20'; END TRY
 BEGIN CATCH PRINT 'EXPECTED ERROR: ' + ERROR_MESSAGE(); END CATCH
+GO
+
+PRINT '=== P13 sp_RecordLogin ===';
+BEGIN TRAN;   -- rolled back so later tests see the original data
+	DECLARE @Start datetime2 = SYSDATETIME();
+	SELECT UserID, LastLoginAt FROM dbo.UserAccount WHERE UserID = 2;                            -- before
+	EXEC dbo.sp_RecordLogin 2;
+	SELECT COUNT(*) AS UpdatedAccounts_Expect1, MIN(UserID) AS UserID_Expect2
+	FROM dbo.UserAccount WHERE LastLoginAt >= @Start;                                            -- only this account
+ROLLBACK;
+GO
+
+PRINT '=== P14 sp_CancelAppointment ===';
+BEGIN TRAN;   -- rolled back so later tests see the original data
+	DECLARE @rc int;
+	-- failing calls first: 'rescheduled' is set only by P2, NULL is no reason
+	EXEC @rc = dbo.sp_CancelAppointment 9, 'rescheduled';
+	SELECT @rc AS WrongReason_Expect1;
+	EXEC @rc = dbo.sp_CancelAppointment 9, NULL;
+	SELECT @rc AS NoReason_Expect1;
+	SELECT Status, CancelledAt, CancelReason FROM dbo.Appointment WHERE AppointmentID = 9;       -- still scheduled
+	EXEC @rc = dbo.sp_CancelAppointment 9, 'patient_request';
+	SELECT @rc AS Cancel_Expect0, Status, CancelReason, CASE WHEN CancelledAt IS NOT NULL THEN 'yes' END AS HasCancelTime
+	FROM dbo.Appointment WHERE AppointmentID = 9;                                                -- the row stays
+	EXEC @rc = dbo.sp_CancelAppointment 9, 'patient_request';
+	SELECT @rc AS AlreadyCancelled_Expect3;
+	EXEC @rc = dbo.sp_CancelAppointment 1, 'patient_request';
+	SELECT @rc AS Completed_Expect3;
+	EXEC @rc = dbo.sp_CancelAppointment 99999, 'patient_request';
+	SELECT @rc AS NotFound_Expect3;
+ROLLBACK;
+GO
+
+PRINT '=== P15 sp_SavePatient ===';
+BEGIN TRAN;   -- rolled back so later tests see the original patients
+	DECLARE @rc int, @id int, @saved int;
+	EXEC @rc = dbo.sp_SavePatient NULL, '99999999990', N'Test', N'Hasta', '1990-05-01', 'F', 'test@hasta.com',
+		N'Test Cd. 1', N'Kadıköy', N'İstanbul', '34710', 'A+', @id OUTPUT;
+	SELECT @rc AS Add_Expect0, PatientID, IdentityNo, LastName, Email FROM dbo.Patient WHERE PatientID = @id;
+	-- edit without identity number: the old number stays
+	EXEC @rc = dbo.sp_SavePatient @id, NULL, N'Test', N'Yeni', '1990-05-01', 'F', NULL,
+		N'Test Cd. 2', N'Kadıköy', N'İstanbul', '34710', 'A+', @saved OUTPUT;
+	SELECT @rc AS Edit_Expect0, PatientID, IdentityNo, LastName, Email FROM dbo.Patient WHERE PatientID = @saved;
+	-- failing calls: number of the new patient again (add, edit), unknown patient
+	EXEC @rc = dbo.sp_SavePatient NULL, '99999999990', N'x', N'x', '1990-05-01', 'F', NULL, N'x', N'x', N'x', '1', NULL, @saved OUTPUT;
+	SELECT @rc AS AddSameNumber_Expect1, @saved AS SavedID_ExpectNull;
+	EXEC @rc = dbo.sp_SavePatient 1, '99999999990', N'x', N'x', '1990-05-01', 'F', NULL, N'x', N'x', N'x', '1', NULL, @saved OUTPUT;
+	SELECT @rc AS EditSameNumber_Expect1;
+	EXEC @rc = dbo.sp_SavePatient 99999, NULL, N'x', N'x', '1990-05-01', 'F', NULL, N'x', N'x', N'x', '1', NULL, @saved OUTPUT;
+	SELECT @rc AS NotFound_Expect3;
+ROLLBACK;
+GO
+-- error: invalid e-mail -> CK_Patient_EmailFormat, nothing is added
+DECLARE @id int, @Before int = (SELECT COUNT(*) FROM dbo.Patient);
+BEGIN TRY
+	EXEC dbo.sp_SavePatient NULL, '99999999991', N'x', N'x', '1990-05-01', 'F', 'not-an-email', N'x', N'x', N'x', '1', NULL, @id OUTPUT;
+END TRY
+BEGIN CATCH PRINT 'EXPECTED ERROR: ' + ERROR_MESSAGE(); END CATCH
+SELECT COUNT(*) - @Before AS AddedPatients_Expect0 FROM dbo.Patient;
+GO
+
+PRINT '=== P16 sp_DeletePatient ===';
+BEGIN TRAN;   -- rolled back so later tests see the original patients
+	DECLARE @rc int, @id int;
+	EXEC dbo.sp_SavePatient NULL, '99999999992', N'Delete', N'Me', '1990-05-01', 'F', NULL, N'x', N'x', N'x', '1', NULL, @id OUTPUT;
+	INSERT INTO dbo.PatientPhone (Phone, PatientID) VALUES ('+905551112233', @id);
+	SELECT COUNT(*) AS Phones_Before FROM dbo.PatientPhone WHERE PatientID = @id;                -- 1
+	EXEC @rc = dbo.sp_DeletePatient @id;
+	SELECT @rc AS Delete_Expect0,
+		   (SELECT COUNT(*) FROM dbo.Patient WHERE PatientID = @id) AS Patient_After,             -- 0
+		   (SELECT COUNT(*) FROM dbo.PatientPhone WHERE PatientID = @id) AS Phones_After;         -- 0 (ON DELETE CASCADE)
+	-- a patient with only an insurance policy is not deleted either
+	EXEC dbo.sp_SavePatient NULL, '99999999993', N'Has', N'Policy', '1990-05-01', 'F', NULL, N'x', N'x', N'x', '1', NULL, @id OUTPUT;
+	UPDATE dbo.InsurancePolicy SET PatientID = @id
+	WHERE PolicyNo = (SELECT MIN(PolicyNo) FROM dbo.InsurancePolicy);
+	EXEC @rc = dbo.sp_DeletePatient @id;
+	SELECT @rc AS HasPolicy_Expect2;
+ROLLBACK;
+GO
+-- failing calls: patient with appointments, unknown patient
+DECLARE @rc int;
+EXEC @rc = dbo.sp_DeletePatient 1;
+SELECT @rc AS HasAppointments_Expect2, (SELECT COUNT(*) FROM dbo.Patient WHERE PatientID = 1) AS StillThere_Expect1;
+EXEC @rc = dbo.sp_DeletePatient 99999;
+SELECT @rc AS NotFound_Expect3;
+GO
+
+PRINT '=== P17 sp_SaveStaff ===';
+BEGIN TRAN;   -- rolled back so later tests see the original staff
+	DECLARE @rc int, @id int, @saved int;
+	EXEC @rc = dbo.sp_SaveStaff NULL, '99999999990', N'Test', N'Doktor', N'doctor', N'Cardiology', N'Dr.',
+		'test@meditrack.com', '2026-12-01', 2, @id OUTPUT;
+	SELECT @rc AS Add_Expect0, StaffID, IdentityNo, LastName, StaffType, Title, IsActive, BranchID
+	FROM dbo.Staff WHERE StaffID = @id;
+	-- edit: the number stays without a new one, the type stays 'doctor', name, title and branch change
+	EXEC @rc = dbo.sp_SaveStaff @id, NULL, N'Test', N'Yeni', N'receptionist', N'Cardiology', N'Uzm. Dr.',
+		'test@meditrack.com', '2026-12-01', 3, @saved OUTPUT;
+	SELECT @rc AS Edit_Expect0, StaffID, IdentityNo, LastName, StaffType, Title, IsActive, BranchID
+	FROM dbo.Staff WHERE StaffID = @saved;
+	-- failing calls: used identity number, manager of branch 1 to branch 2, unknown staff member
+	EXEC @rc = dbo.sp_SaveStaff NULL, '99999999990', N'x', N'x', N'receptionist', NULL, N'', 'x@x.com', '2026-12-01', 1, @saved OUTPUT;
+	SELECT @rc AS SameNumber_Expect1, @saved AS SavedID_ExpectNull;
+	DECLARE @Manager int = (SELECT ManagerStaffID FROM dbo.Branch WHERE BranchID = 1);
+	EXEC @rc = dbo.sp_SaveStaff @Manager, NULL, N'x', N'x', N'clinic_manager', NULL, N'', 'x@x.com', '2026-12-01', 2, @saved OUTPUT;
+	SELECT @rc AS ManagerMoves_Expect2, (SELECT BranchID FROM dbo.Staff WHERE StaffID = @Manager) AS ManagerBranch_Expect1;
+	EXEC @rc = dbo.sp_SaveStaff 99999, NULL, N'x', N'x', N'receptionist', NULL, N'', 'x@x.com', '2026-12-01', 1, @saved OUTPUT;
+	SELECT @rc AS NotFound_Expect3;
+ROLLBACK;
+GO
+-- error: unknown title -> CK_Staff_Title, nothing is added
+DECLARE @id int, @Before int = (SELECT COUNT(*) FROM dbo.Staff);
+BEGIN TRY
+	EXEC dbo.sp_SaveStaff NULL, '99999999991', N'x', N'x', N'doctor', N'Cardiology', N'Mr.', 'x@x.com', '2026-12-01', 1, @id OUTPUT;
+END TRY
+BEGIN CATCH PRINT 'EXPECTED ERROR: ' + ERROR_MESSAGE(); END CATCH
+SELECT COUNT(*) - @Before AS AddedStaff_Expect0 FROM dbo.Staff;
+GO
+
+PRINT '=== P18 sp_DeleteStaff ===';
+BEGIN TRAN;   -- rolled back so later tests see the original staff
+	DECLARE @rc int;
+	SELECT s.StaffID, s.IsActive AS StaffActive, u.IsActive AS AccountActive
+	FROM dbo.Staff s JOIN dbo.UserAccount u ON u.StaffID = s.StaffID WHERE s.StaffID = 4;        -- before: 1, 1
+	EXEC @rc = dbo.sp_DeleteStaff 4;
+	SELECT @rc AS Deactivate_Expect0, s.StaffID, s.IsActive AS StaffActive, u.IsActive AS AccountActive
+	FROM dbo.Staff s JOIN dbo.UserAccount u ON u.StaffID = s.StaffID WHERE s.StaffID = 4;        -- after: row stays, 0, 0
+	EXEC @rc = dbo.sp_DeleteStaff 4;
+	SELECT @rc AS AlreadyInactive_Expect3;
+ROLLBACK;
+GO
+-- failing calls: branch manager, doctor with an upcoming appointment, unknown staff member
+BEGIN TRAN;
+	DECLARE @rc int, @NewID int;
+	DECLARE @Manager int = (SELECT ManagerStaffID FROM dbo.Branch WHERE BranchID = 1);
+	DECLARE @Tomorrow date = DATEADD(day, 1, SYSDATETIME());
+	DECLARE @Until date = DATEADD(day, 60, @Tomorrow);
+	DECLARE @Slot datetime2 = (SELECT MIN(SlotStart) FROM dbo.fn_FreeSlots(1, @Tomorrow, @Until));
+	EXEC @rc = dbo.sp_DeleteStaff @Manager;
+	SELECT @rc AS Manager_Expect1;
+	EXEC dbo.sp_BookAppointment 8, 1, @Slot, 'phone', NULL, @NewID OUTPUT;
+	EXEC @rc = dbo.sp_DeleteStaff 1;
+	SELECT @rc AS BusyDoctor_Expect2;
+	SELECT COUNT(*) AS StillActive_Expect2 FROM dbo.Staff WHERE StaffID IN (@Manager, 1) AND IsActive = 1;
+	EXEC @rc = dbo.sp_DeleteStaff 99999;
+	SELECT @rc AS NotFound_Expect3;
+ROLLBACK;
 GO
 
 PRINT '=== P19 sp_SaveSupplier ===';

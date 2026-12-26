@@ -1,8 +1,6 @@
-﻿##### CSE3055 PS3 run started: 2026-12-24 21:00:16 | server alprWin11 | 16.0.1000.6
+﻿##### CSE3055 PS3 run started: 2026-12-26 16:51:03 | server alprWin11 | 16.0.1000.6
 ##### 01_create_database
 Changed database context to 'master'.
-Nonqualified transactions are being rolled back. Estimated rollback completion: 0%.
-Nonqualified transactions are being rolled back. Estimated rollback completion: 100%.
 Changed database context to 'CSE3055_150123002'.
 ##### 02_tables
 ##### 03_data
@@ -485,6 +483,178 @@ Orders|ViewTotal|DirectTotal
 45|708561.55|708561.5500
 
 (1 rows affected)
+=== V10 vw_AppointmentDetails ===
+AppointmentID|AppointmentStart|Status|Channel|CancelReason|PatientID|Patient|DoctorID|Doctor|Branch
+-------------|----------------|------|-------|------------|---------|-------|--------|------|------
+1|2026-11-30 09:00:00.0000000|completed|online|NULL|1|Ali Yıldırım|1|Prof. Dr. Ahmet Yılmaz|Kadıköy
+2|2026-12-07 09:20:00.0000000|completed|phone|NULL|5|Hüseyin Kurt|1|Prof. Dr. Ahmet Yılmaz|Kadıköy
+3|2026-12-01 09:15:00.0000000|completed|reception|NULL|3|Can Polat|2|Uzm. Dr. Elif Demir|Beşiktaş
+4|2026-12-04 10:30:00.0000000|completed|online|NULL|2|Merve Aksoy|3|Dr. Mehmet Kaya|Üsküdar
+5|2026-12-11 11:00:00.0000000|completed|phone|NULL|7|Burak Şimşek|3|Dr. Mehmet Kaya|Üsküdar
+6|2026-12-10 10:00:00.0000000|no_show|online|NULL|4|Defne Güneş|2|Uzm. Dr. Elif Demir|Beşiktaş
+7|2026-12-02 13:20:00.0000000|cancelled|online|rescheduled|6|Zehra Özdemir|1|Prof. Dr. Ahmet Yılmaz|Kadıköy
+8|2026-12-09 13:40:00.0000000|cancelled|phone|rescheduled|6|Zehra Özdemir|1|Prof. Dr. Ahmet Yılmaz|Kadıköy
+9|2027-01-06 14:00:00.0000000|scheduled|phone|NULL|6|Zehra Özdemir|1|Prof. Dr. Ahmet Yılmaz|Kadıköy
+10|2026-12-15 10:00:00.0000000|cancelled|reception|patient_request|3|Can Polat|2|Uzm. Dr. Elif Demir|Beşiktaş
+
+(10 rows affected)
+TotalRows
+---------
+342
+
+(1 rows affected)
+ViewRows|ViewAppointments|DirectAppointments
+--------|----------------|------------------
+342|342|342
+
+(1 rows affected)
+=== V11 vw_DoctorPatients ===
+DoctorID|PatientID|IdentityNo|FirstName|LastName|BirthDate|Age|Sex|Email|Street|District|City|PostalCode|BloodType|RegisteredAt
+--------|---------|----------|---------|--------|---------|---|---|-----|------|--------|----|----------|---------|------------
+1|1|146******55|Ali|Yıldırım|1968-04-12|58|M|ali.yildirim@example.com|Moda Cad. 15|Kadıköy|İstanbul|34710|A+|2025-02-10 09:40:00.0000000
+1|5|120******99|Hüseyin|Kurt|1955-11-30|71|M|NULL|Söğütlüçeşme Cad. 4|Kadıköy|İstanbul|34714|AB-|2025-03-27 15:30:00.0000000
+1|6|459******81|Zehra|Özdemir|1992-02-14|34|F|zehra.ozdemir@example.com|Bağdat Cad. 210|Maltepe|İstanbul|34846|A-|2026-04-08 13:15:00.0000000
+1|16|167******36|Tarık|Güler|1978-12-04|48|M|tarik.guler@example.com|Barbaros Mah. Begonya Sk. 39|Ataşehir|İstanbul|34750|0+|2025-07-08 14:49:00.0000000
+1|21|694******50|Mert|Köse|1979-08-12|47|M|NULL|Mimar Sinan Cad. 44|Şişli|İstanbul|34371|B+|2025-02-14 17:51:00.0000000
+1|42|348******84|Hande|Arslan|1992-06-25|34|F|hande.arslan@example.com|Söğütlüçeşme Cad. 50|Kadıköy|İstanbul|34710|0-|2025-06-19 17:30:00.0000000
+1|65|545******68|Ömer|Turan|1978-10-05|48|M|NULL|Cumhuriyet Cad. 171|Beylikdüzü|İstanbul|34520|A-|2025-08-31 17:23:00.0000000
+2|3|702******93|Can|Polat|2018-03-05|8|M|NULL|Ihlamur Yolu 21|Beşiktaş|İstanbul|34353|B+|2025-09-18 11:20:00.0000000
+2|4|715******47|Defne|Güneş|2020-07-19|6|F|NULL|Çırağan Cad. 33|Beşiktaş|İstanbul|34349|NULL|2026-01-22 10:10:00.0000000
+2|13|547******52|Arda|Güneş|2021-05-09|5|M|NULL|Çamlık Sk. 144|Pendik|İstanbul|34890|A+|2024-12-16 09:16:00.0000000
+
+(10 rows affected)
+TotalRows
+---------
+91
+
+(1 rows affected)
+ViewPairs|DirectPairs
+---------|-----------
+91|91
+
+(1 rows affected)
+Before_Expect1
+--------------
+1
+
+(1 rows affected)
+
+(1 rows affected)
+After_Expect0
+-------------
+0
+
+(1 rows affected)
+=== V12 vw_StaffList ===
+StaffID|IdentityNo|FirstName|LastName|StaffType|Specialty|Title|Email|HireDate|IsActive|BranchID|Branch
+-------|----------|---------|--------|---------|---------|-----|-----|--------|--------|--------|------
+1|412******71|Ahmet|Yılmaz|doctor|Cardiology|Prof. Dr.|ahmet.yilmaz@meditrack.com|2019-03-04|1|1|Kadıköy
+2|356******93|Elif|Demir|doctor|Pediatrics|Uzm. Dr.|elif.demir@meditrack.com|2021-09-13|1|2|Beşiktaş
+3|289******55|Mehmet|Kaya|doctor|Dermatology|Dr.|mehmet.kaya@meditrack.com|2023-02-01|1|3|Üsküdar
+4|523******29|Ayşe|Çelik|receptionist|NULL||ayse.celik@meditrack.com|2022-05-16|1|1|Kadıköy
+5|197******61|Fatma|Koç|lab_technician|NULL||fatma.koc@meditrack.com|2020-10-05|1|1|Kadıköy
+6|604******55|Emre|Aydın|purchasing_officer|NULL||emre.aydin@meditrack.com|2021-01-11|1|1|Kadıköy
+7|338******47|Selin|Yıldız|biomedical_technician|NULL||selin.yildiz@meditrack.com|2022-08-22|1|2|Beşiktaş
+8|470******33|Hakan|Öztürk|clinic_manager|NULL||hakan.ozturk@meditrack.com|2018-06-01|1|1|Kadıköy
+9|251******87|Derya|Arslan|clinic_manager|NULL||derya.arslan@meditrack.com|2019-11-18|1|2|Beşiktaş
+10|586******19|Murat|Şahin|clinic_manager|NULL||murat.sahin@meditrack.com|2020-02-03|1|3|Üsküdar
+
+(10 rows affected)
+TotalRows
+---------
+54
+
+(1 rows affected)
+ViewInactive|DirectInactive|NotMasked_Expect0
+------------|--------------|-----------------
+2|2|0
+
+(1 rows affected)
+=== V13 vw_AuditLog ===
+AuditID|ChangedAt|ChangedBy|TableName|RecordID|Operation|Changes
+-------|---------|---------|---------|--------|---------|-------
+
+(0 rows affected)
+TotalRows
+---------
+0
+
+(1 rows affected)
+
+(1 rows affected)
+
+(1 rows affected)
+RecordID|Operation|Changes|ChangedByIs
+--------|---------|-------|-----------
+9|UPDATE|Channel: phone -> online|application user
+9|DELETE|{"AppointmentStart":"2027-01-06T14:00:00","Status":"scheduled","Channel":"online","CheckedInAt":null,"CancelledAt":null,"CancelReason":null,"PatientID":6,"ScheduleID":2,"RescheduledFromID":8}|SQL login
+
+(2 rows affected)
+=== V14 vw_PurchaseOrderLines ===
+PurchaseOrderID|OrderDate|ExpectedDate|Status|SupplierID|Supplier|BranchID|Branch|ItemID|Item|Unit|UnitPrice|OrderedQty|ReceivedQty|RemainingQty|ReceivedAt
+---------------|---------|------------|------|----------|--------|--------|------|------|----|----|---------|----------|-----------|------------|----------
+1|2026-10-05|2026-10-08|received|1|Anadolu Medikal|1|Kadıköy|2|Syringe 5 ml|piece|4.50|300.00|300.00|.00|2026-10-08 11:00:00.0000000
+1|2026-10-05|2026-10-08|received|1|Anadolu Medikal|1|Kadıköy|7|ECG electrode|piece|5.20|50.00|50.00|.00|2026-10-08 11:00:00.0000000
+2|2026-11-02|2026-11-09|received|3|Delta Laboratuvar|1|Kadıköy|4|Glucose test kit|piece|24.00|50.00|50.00|.00|2026-11-12 14:30:00.0000000
+3|2026-11-23|2026-11-30|partially_received|2|Ege Sağlık Ürünleri|2|Beşiktaş|5|Ultrasound gel|ml|.28|1500.00|1000.00|500.00|2026-11-30 10:20:00.0000000
+4|2026-12-14|2026-12-21|sent|2|Ege Sağlık Ürünleri|1|Kadıköy|7|ECG electrode|piece|4.80|200.00|.00|200.00|NULL
+5|2026-12-16|NULL|draft|4|Boğaziçi Sarf|3|Üsküdar|1|Nitrile glove M|box|125.00|30.00|.00|30.00|NULL
+6|2026-10-30|2026-11-02|received|42|Simya Sarf Malzemeleri|12|Çankaya|9|Nitrile glove S|box|129.82|50.00|50.00|.00|2026-11-03 16:15:00.0000000
+6|2026-10-30|2026-11-02|received|42|Simya Sarf Malzemeleri|12|Çankaya|49|Surgical mask|box|84.81|50.00|50.00|.00|2026-11-03 15:00:00.0000000
+7|2026-03-30|2026-04-04|received|16|Zirve Hastane Ürünleri|12|Çankaya|22|Povidone iodine 100 ml|piece|40.20|200.00|200.00|.00|2026-04-04 09:15:00.0000000
+8|2026-06-14|2026-06-19|received|30|Hilal Medikal Dağıtım|2|Beşiktaş|5|Ultrasound gel|ml|.27|1000.00|1000.00|.00|2026-06-19 13:45:00.0000000
+
+(10 rows affected)
+TotalRows
+---------
+63
+
+(1 rows affected)
+OrderLines|ViewRemaining|DirectRemaining
+----------|-------------|---------------
+63|3969.00|3969.00
+
+(1 rows affected)
+PurchaseOrderID|Status|Supplier|Branch|Item|OrderedQty|ReceivedQty|RemainingQty
+---------------|------|--------|------|----|----------|-----------|------------
+3|partially_received|Ege Sağlık Ürünleri|Beşiktaş|Ultrasound gel|1500.00|1000.00|500.00
+4|sent|Ege Sağlık Ürünleri|Kadıköy|ECG electrode|200.00|.00|200.00
+16|partially_received|Kuzey Medikal|Kadıköy|EDTA tube|300.00|300.00|.00
+16|partially_received|Kuzey Medikal|Kadıköy|Sharps container|1000.00|487.00|513.00
+22|partially_received|Beyaz Laboratuvar Sistemleri|Çankaya|Insulin syringe 1 ml|1000.00|1000.00|.00
+22|partially_received|Beyaz Laboratuvar Sistemleri|Çankaya|Hand sanitizer 1 l|500.00|373.00|127.00
+41|sent|Zirve Medikal|Çankaya|Needle 21G|1000.00|.00|1000.00
+41|sent|Zirve Medikal|Çankaya|Tongue depressor|20.00|.00|20.00
+42|partially_received|Anadolu Medikal|Kadıköy|Nitrile glove M|30.00|14.00|16.00
+42|partially_received|Anadolu Medikal|Kadıköy|Syringe 5 ml|100.00|37.00|63.00
+43|sent|Dicle Sağlık Ürünleri|Bakırköy|Serum gel tube|500.00|.00|500.00
+
+(11 rows affected)
+=== V15 vw_SupplierList ===
+SupplierID|Name|TaxNo|Email|Street|District|City|PostalCode|Phones|Items|Orders
+----------|----|-----|-----|------|--------|----|----------|------|-----|------
+1|Anadolu Medikal|3810456721|siparis@anadolumedikal.example.com|Perpa Tic. Mrk. 11|Şişli|İstanbul|34384|+902125550401|3|3
+2|Ege Sağlık Ürünleri|4726091835|satis@egesaglik.example.com|Ankara Asfaltı 120|Bornova|İzmir|35100|+902325550402|2|2
+3|Delta Laboratuvar|2950817364|info@deltalab.example.com|Ostim Cad. 64|Yenimahalle|Ankara|06374|+903125550403|2|1
+4|Boğaziçi Sarf|6143280759|siparis@bogazicisarf.example.com|İmes Sanayi 5|Ümraniye|İstanbul|34776|+902165550404|1|3
+5|Cerrahi Destek|7302695148|NULL|Nilüfer Cad. 29|Nilüfer|Bursa|16140|+902245550405|1|0
+6|Başkent Sarf Malzemeleri|2803337387|siparis@baskent6.example.com|Organize Sanayi 3. Cad. 104|Kepez|Antalya|07090|+902425453903, +905533025232|2|1
+7|Beyaz Sarf Malzemeleri|9875589975|info@beyaz7.example.com|Organize Sanayi 3. Cad. 39|Bornova|İzmir|35100|+902325569830, +905519441411|2|0
+8|Dicle Medikal Ticaret|4627777833|satis@dicle8.example.com|Sanayi Cad. 58|Kepez|Antalya|07090|+902425364795|1|0
+9|Palandöken Laboratuvar Sistemleri|1939758411|siparis@palandoken9.example.com|Organize Sanayi 3. Cad. 84|Yenimahalle|Ankara|06374|+903125883829|2|1
+10|Kuzey Tıbbi Malzeme|7423007901|satis@kuzey10.example.com|Ticaret Merkezi Blok 107|Gebze|Kocaeli|41400|+902625149362|1|1
+
+(10 rows affected)
+TotalRows
+---------
+55
+
+(1 rows affected)
+Suppliers|ViewItems|DirectItems|ViewOrders|DirectOrders
+---------|---------|-----------|----------|------------
+55|79|79|45|45
+
+(1 rows affected)
 === T1 tr_Appointment_Audit ===
 AppointmentID|Status|Channel
 -------------|------|-------
@@ -498,9 +668,9 @@ AppointmentID|Status|Channel
 (1 rows affected)
 AuditID|RecordID|Operation|OldValue|NewValue
 -------|--------|---------|--------|--------
-1|9|UPDATE|{"AppointmentStart":"2027-01-06T14:00:00","Status":"scheduled","Channel":"phone","CheckedInAt":null,"CancelledAt":null,"CancelReason":null,"PatientID":6,"ScheduleID":2,"RescheduledFromID":8}|{"AppointmentStart":"2027-01-06T14:00:00","Status":"scheduled","Channel":"reception","CheckedInAt":null,"CancelledAt":null,"CancelReason":null,"PatientID":6,"ScheduleID":2,"RescheduledFromID":8}
-2|6|UPDATE|{"AppointmentStart":"2026-12-10T10:00:00","Status":"no_show","Channel":"online","CheckedInAt":null,"CancelledAt":null,"CancelReason":null,"PatientID":4,"ScheduleID":4,"RescheduledFromID":null}|{"AppointmentStart":"2026-12-10T10:00:00","Status":"no_show","Channel":"reception","CheckedInAt":null,"CancelledAt":null,"CancelReason":null,"PatientID":4,"ScheduleID":4,"RescheduledFromID":null}
-3|9|DELETE|{"AppointmentStart":"2027-01-06T14:00:00","Status":"scheduled","Channel":"reception","CheckedInAt":null,"CancelledAt":null,"CancelReason":null,"PatientID":6,"ScheduleID":2,"RescheduledFromID":8}|NULL
+4|9|UPDATE|{"AppointmentStart":"2027-01-06T14:00:00","Status":"scheduled","Channel":"phone","CheckedInAt":null,"CancelledAt":null,"CancelReason":null,"PatientID":6,"ScheduleID":2,"RescheduledFromID":8}|{"AppointmentStart":"2027-01-06T14:00:00","Status":"scheduled","Channel":"reception","CheckedInAt":null,"CancelledAt":null,"CancelReason":null,"PatientID":6,"ScheduleID":2,"RescheduledFromID":8}
+5|6|UPDATE|{"AppointmentStart":"2026-12-10T10:00:00","Status":"no_show","Channel":"online","CheckedInAt":null,"CancelledAt":null,"CancelReason":null,"PatientID":4,"ScheduleID":4,"RescheduledFromID":null}|{"AppointmentStart":"2026-12-10T10:00:00","Status":"no_show","Channel":"reception","CheckedInAt":null,"CancelledAt":null,"CancelReason":null,"PatientID":4,"ScheduleID":4,"RescheduledFromID":null}
+6|9|DELETE|{"AppointmentStart":"2027-01-06T14:00:00","Status":"scheduled","Channel":"reception","CheckedInAt":null,"CancelledAt":null,"CancelReason":null,"PatientID":6,"ScheduleID":2,"RescheduledFromID":8}|NULL
 
 (3 rows affected)
 === T2 tr_Examination_RequiresCheckIn ===
@@ -750,14 +920,14 @@ NewLabTests_Expect0
 === P1 sp_BookAppointment ===
 Slot|BookedBefore_Expect0
 ----|--------------------
-2026-12-25 10:00:00.0000000|0
+2026-12-28 13:00:00.0000000|0
 
 (1 rows affected)
 
 (1 rows affected)
 ReturnCode_Expect0|AppointmentID|AppointmentStart|Status|PatientID
 ------------------|-------------|----------------|------|---------
-0|348|2026-12-25 10:00:00.0000000|scheduled|8
+0|348|2026-12-28 13:00:00.0000000|scheduled|8
 
 (1 rows affected)
 SameSlot_Expect2|NewID_ExpectNull
@@ -1387,6 +1557,240 @@ ServiceID|Name|CurrentPrice|MaterialCostPerUse|TimesPerformed|TotalMaterialCost|
 40|Ingrown nail surgery|2000.00|37.50|0|.00|1962.50
 41|Abscess drainage|1500.00|26.30|0|.00|1473.70
 EXPECTED ERROR: P12: give a valid date range (@FromDate <= @ToDate).
+=== P13 sp_RecordLogin ===
+UserID|LastLoginAt
+------|-----------
+2|2026-09-09 13:00:00.0000000
+
+(1 rows affected)
+UpdatedAccounts_Expect1|UserID_Expect2
+-----------------------|--------------
+1|2
+
+(1 rows affected)
+=== P14 sp_CancelAppointment ===
+WrongReason_Expect1
+-------------------
+1
+
+(1 rows affected)
+NoReason_Expect1
+----------------
+1
+
+(1 rows affected)
+Status|CancelledAt|CancelReason
+------|-----------|------------
+scheduled|NULL|NULL
+
+(1 rows affected)
+Cancel_Expect0|Status|CancelReason|HasCancelTime
+--------------|------|------------|-------------
+0|cancelled|patient_request|yes
+
+(1 rows affected)
+AlreadyCancelled_Expect3
+------------------------
+3
+
+(1 rows affected)
+Completed_Expect3
+-----------------
+3
+
+(1 rows affected)
+NotFound_Expect3
+----------------
+3
+
+(1 rows affected)
+=== P15 sp_SavePatient ===
+Add_Expect0|PatientID|IdentityNo|LastName|Email
+-----------|---------|----------|--------|-----
+0|69|99999999990|Hasta|test@hasta.com
+
+(1 rows affected)
+Edit_Expect0|PatientID|IdentityNo|LastName|Email
+------------|---------|----------|--------|-----
+0|69|99999999990|Yeni|NULL
+
+(1 rows affected)
+AddSameNumber_Expect1|SavedID_ExpectNull
+---------------------|------------------
+1|NULL
+
+(1 rows affected)
+EditSameNumber_Expect1
+----------------------
+1
+
+(1 rows affected)
+NotFound_Expect3
+----------------
+3
+
+(1 rows affected)
+EXPECTED ERROR: The INSERT statement conflicted with the CHECK constraint "CK_Patient_EmailFormat". The conflict occurred in database "CSE3055_150123002", table "dbo.Patient", column 'Email'.
+AddedPatients_Expect0
+---------------------
+0
+
+(1 rows affected)
+=== P16 sp_DeletePatient ===
+
+(1 rows affected)
+Phones_Before
+-------------
+1
+
+(1 rows affected)
+Delete_Expect0|Patient_After|Phones_After
+--------------|-------------|------------
+0|0|0
+
+(1 rows affected)
+
+(1 rows affected)
+HasPolicy_Expect2
+-----------------
+2
+
+(1 rows affected)
+HasAppointments_Expect2|StillThere_Expect1
+-----------------------|------------------
+2|1
+
+(1 rows affected)
+NotFound_Expect3
+----------------
+3
+
+(1 rows affected)
+=== P17 sp_SaveStaff ===
+Add_Expect0|StaffID|IdentityNo|LastName|StaffType|Title|IsActive|BranchID
+-----------|-------|----------|--------|---------|-----|--------|--------
+0|55|99999999990|Doktor|doctor|Dr.|1|2
+
+(1 rows affected)
+Edit_Expect0|StaffID|IdentityNo|LastName|StaffType|Title|IsActive|BranchID
+------------|-------|----------|--------|---------|-----|--------|--------
+0|55|99999999990|Yeni|doctor|Uzm. Dr.|1|3
+
+(1 rows affected)
+SameNumber_Expect1|SavedID_ExpectNull
+------------------|------------------
+1|NULL
+
+(1 rows affected)
+ManagerMoves_Expect2|ManagerBranch_Expect1
+--------------------|---------------------
+2|1
+
+(1 rows affected)
+NotFound_Expect3
+----------------
+3
+
+(1 rows affected)
+EXPECTED ERROR: The INSERT statement conflicted with the CHECK constraint "CK_Staff_Title". The conflict occurred in database "CSE3055_150123002", table "dbo.Staff", column 'Title'.
+AddedStaff_Expect0
+------------------
+0
+
+(1 rows affected)
+=== P18 sp_DeleteStaff ===
+StaffID|StaffActive|AccountActive
+-------|-----------|-------------
+4|1|1
+
+(1 rows affected)
+Deactivate_Expect0|StaffID|StaffActive|AccountActive
+------------------|-------|-----------|-------------
+0|4|0|0
+
+(1 rows affected)
+AlreadyInactive_Expect3
+-----------------------
+3
+
+(1 rows affected)
+Manager_Expect1
+---------------
+1
+
+(1 rows affected)
+
+(1 rows affected)
+BusyDoctor_Expect2
+------------------
+2
+
+(1 rows affected)
+StillActive_Expect2
+-------------------
+2
+
+(1 rows affected)
+NotFound_Expect3
+----------------
+3
+
+(1 rows affected)
+=== P19 sp_SaveSupplier ===
+MaxSupplierID_Before
+--------------------
+55
+
+(1 rows affected)
+Add_Expect0|NewSupplierID_Expect56
+-----------|----------------------
+0|56
+
+(1 rows affected)
+Edit_Expect0|SupplierID|Name|Email|Street
+------------|----------|----|-----|------
+0|56|Test Medikal A.S.|NULL|Test Cd. 2
+
+(1 rows affected)
+TaxNoOfSupplier1_Expect1
+------------------------
+1
+
+(1 rows affected)
+NotFound_Expect3
+----------------
+3
+
+(1 rows affected)
+EXPECTED ERROR: The INSERT statement conflicted with the CHECK constraint "CK_Supplier_EmailFormat". The conflict occurred in database "CSE3055_150123002", table "dbo.Supplier", column 'Email'.
+Suppliers_Expect55
+------------------
+55
+
+(1 rows affected)
+=== P20 sp_DeleteSupplier ===
+
+(1 rows affected)
+NewSupplierID|Phones_Before
+-------------|-------------
+56|1
+
+(1 rows affected)
+Delete_Expect0|Supplier_After|Phones_After
+--------------|--------------|------------
+0|0|0
+
+(1 rows affected)
+HasOrders_Expect2|StillThere_Expect1
+-----------------|------------------
+2|1
+
+(1 rows affected)
+NotFound_Expect3
+----------------
+3
+
+(1 rows affected)
 === F1 fn_Age ===
 OneDayOld_Expect0|DayBeforeBirthday_Expect25|OnBirthday_Expect26|LeapDayBorn_Expect18|NullInput_ExpectNull
 -----------------|--------------------------|-------------------|--------------------|--------------------
@@ -1730,7 +2134,7 @@ StockAfter_Same
 === SUMMARY: object counts ===
 Tables|Views|Triggers|InsteadOfTriggers|Procedures|ScalarFunctions|TableFunctions
 ------|-----|--------|-----------------|----------|---------------|--------------
-39|9|12|1|13|1|2
+39|15|12|1|20|1|2
 PrimaryKeys|CompositePKs|UniqueConstraints|ForeignKeys|CheckConstraints|DefaultConstraints|IdentityColumns|ComputedColumns|PersistedComputed
 -----------|------------|-----------------|-----------|----------------|------------------|---------------|---------------|-----------------
 39|20|10|57|71|10|10|2|1
@@ -1783,4 +2187,4 @@ TotalRows
 ---------
 4129
 === SUMMARY: end ===
-##### CSE3055 PS3 run finished: 2026-12-24 21:00:27
+##### CSE3055 PS3 run finished: 2026-12-26 16:51:10
