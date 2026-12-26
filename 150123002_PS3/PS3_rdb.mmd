@@ -1,9 +1,17 @@
 erDiagram
+    %% ============================================================================
+    %% MediTrack - Multi-Branch Outpatient Clinic Management System
+    %% CSE3055 Database Systems - Project Step #3 - Group G30
+    %% Relational schema as implemented in sql/02_tables.sql: 39 tables, 57 foreign keys
+    %% Keys: PK primary key, FK foreign key, UK unique (UNIQUE constraint or filtered unique index)
+    %% Lines: -- identifying (FK is part of the PK), .. non-identifying
+    %% Cardinalities: || exactly one, |o zero or one, o| zero or one, o{ zero or more
+    %% ============================================================================
     direction LR
     STOCK_TRANSFER {
         INT TransferID PK
         DATE TransferDate
-        NVARCHAR Status
+        VARCHAR Status
         INT FromBranchID FK
         INT ToBranchID FK
         INT InitiatedByStaffID FK
@@ -11,38 +19,38 @@ erDiagram
     STOCK_TRANSFER_ITEM {
         INT TransferID PK, FK
         INT ItemID PK, FK
-        INT Quantity
+        DECIMAL Quantity
     }
     BRANCH_STOCK {
         INT BranchID PK, FK
         INT ItemID PK, FK
-        INT QuantityOnHand
-        INT CriticalLevel
+        DECIMAL QuantityOnHand
+        DECIMAL CriticalLevel
     }
     ITEM {
         INT ItemID PK
-        NVARCHAR Name
-        NVARCHAR Category
+        NVARCHAR Name UK
+        VARCHAR Category
         NVARCHAR Unit
         DECIMAL UnitCost
     }
     SERVICE_ITEM {
         INT ServiceID PK, FK
         INT ItemID PK, FK
-        INT QuantityPerUse
+        DECIMAL QuantityPerUse
     }
     SUPPLIER {
         INT SupplierID PK
         NVARCHAR Name
-        NVARCHAR TaxNo UK
-        NVARCHAR Email "nullable"
+        VARCHAR TaxNo UK
+        VARCHAR Email "nullable"
         NVARCHAR Street
         NVARCHAR District
         NVARCHAR City
-        NVARCHAR PostalCode
+        VARCHAR PostalCode
     }
     SUPPLIER_PHONE {
-        NVARCHAR Phone PK
+        VARCHAR Phone PK
         INT SupplierID PK, FK
     }
     SUPPLIER_ITEM {
@@ -55,7 +63,7 @@ erDiagram
         INT PurchaseOrderID PK
         DATE OrderDate
         DATE ExpectedDate "nullable"
-        NVARCHAR Status
+        VARCHAR Status
         INT SupplierID FK
         INT DeliveryBranchID FK
         INT PlacedByStaffID FK
@@ -63,9 +71,9 @@ erDiagram
     PURCHASE_ORDER_LINE {
         INT PurchaseOrderID PK, FK
         INT ItemID PK, FK
-        INT OrderedQty
+        DECIMAL OrderedQty
         DECIMAL UnitPrice
-        INT ReceivedQty "nullable"
+        DECIMAL ReceivedQty "nullable"
         DATETIME2 ReceivedAt "nullable"
     }
     BRANCH {
@@ -74,31 +82,31 @@ erDiagram
         NVARCHAR Street
         NVARCHAR District
         NVARCHAR City
-        NVARCHAR PostalCode
-        NVARCHAR Phone
+        VARCHAR PostalCode
+        VARCHAR Phone
         DATE ManagerStartDate "nullable"
         INT ManagerStaffID FK, UK "nullable"
     }
     ROOM {
-        NVARCHAR RoomNo PK
+        VARCHAR RoomNo PK
         INT BranchID PK, FK
-        NVARCHAR RoomType
+        VARCHAR RoomType
         INT Floor
     }
     DEVICE {
         INT DeviceID PK
         NVARCHAR SerialNo UK
-        NVARCHAR DeviceType
+        VARCHAR DeviceType
         NVARCHAR Model
         NVARCHAR Manufacturer
         DATE PurchaseDate
         DATE WarrantyEnd "nullable"
-        NVARCHAR Status
-        INT BranchID FK
-        NVARCHAR RoomNo FK
+        VARCHAR Status
+        INT BranchID FK "nullable"
+        VARCHAR RoomNo FK "nullable"
     }
     DEVICE_MAINTENANCE {
-        NVARCHAR MaintenanceType PK
+        VARCHAR MaintenanceType PK
         DATE ScheduledDate PK
         INT DeviceID PK, FK
         DATE CompletedDate "nullable"
@@ -106,30 +114,30 @@ erDiagram
     }
     STAFF {
         INT StaffID PK
-        NVARCHAR IdentityNo UK
+        VARCHAR IdentityNo UK
         NVARCHAR FirstName
         NVARCHAR LastName
         NVARCHAR StaffType
         NVARCHAR Specialty "nullable"
-        NVARCHAR Title "nullable"
-        NVARCHAR Email
+        NVARCHAR Title
+        VARCHAR Email
         DATE HireDate
         BIT IsActive
         INT BranchID FK
     }
     STAFF_PHONE {
-        NVARCHAR Phone PK
+        VARCHAR Phone PK
         INT StaffID PK, FK
     }
     STAFF_LEAVE {
         DATE StartDate PK
         INT StaffID PK, FK
         DATE EndDate
-        NVARCHAR Reason "nullable"
+        VARCHAR Reason "nullable"
     }
     DOCTOR_SCHEDULE {
         INT ScheduleID PK
-        INT Weekday
+        INT WeekDay
         TIME StartTime
         TIME EndTime
         INT SlotMinutes
@@ -140,21 +148,21 @@ erDiagram
     }
     PATIENT {
         INT PatientID PK
-        NVARCHAR IdentityNo UK
+        VARCHAR IdentityNo UK
         NVARCHAR FirstName
         NVARCHAR LastName
         DATE BirthDate
-        NCHAR Sex
-        NVARCHAR Email "nullable"
+        VARCHAR Sex
+        VARCHAR Email "nullable"
         NVARCHAR Street
         NVARCHAR District
         NVARCHAR City
-        NVARCHAR PostalCode
-        NVARCHAR BloodType "nullable"
+        VARCHAR PostalCode
+        VARCHAR BloodType "nullable"
         DATETIME2 RegisteredAt
     }
     PATIENT_PHONE {
-        NVARCHAR Phone PK
+        VARCHAR Phone PK
         INT PatientID PK, FK
     }
     PATIENT_ALLERGY {
@@ -162,29 +170,30 @@ erDiagram
         INT PatientID PK, FK
     }
     PATIENT_CHRONIC_CONDITION {
-        NVARCHAR DiagnosisCode PK
+        VARCHAR DiagnosisCode PK
         INT PatientID PK, FK
     }
     INSURANCE_POLICY {
         INT PatientID PK, FK
         INT CompanyID PK, FK
-        NVARCHAR PolicyNo UK
+        VARCHAR PolicyNo UK
         DATE ValidFrom
         DATE ValidTo
     }
     APPOINTMENT {
         INT AppointmentID PK
         DATETIME2 AppointmentStart
-        NVARCHAR Status
+        VARCHAR Status
         DATETIME2 BookedAt
-        NVARCHAR Channel
+        VARCHAR Channel
         DATETIME2 CheckedInAt "nullable"
         DATETIME2 CancelledAt "nullable"
-        NVARCHAR CancelReason "nullable"
+        VARCHAR CancelReason "nullable"
         INT PatientID FK
         INT ScheduleID FK
         INT RegisteredByStaffID FK "nullable"
         INT RescheduledFromID FK, UK "nullable"
+        INT WaitingDays "computed"
     }
     EXAMINATION {
         INT ExaminationID PK
@@ -195,7 +204,7 @@ erDiagram
         INT AppointmentID FK, UK
     }
     EXAMINATION_DIAGNOSIS {
-        NVARCHAR DiagnosisCode PK
+        VARCHAR DiagnosisCode PK
         INT ExaminationID PK, FK
         BIT IsPrimary
     }
@@ -209,24 +218,24 @@ erDiagram
     LAB_REQUEST {
         INT ExaminationID PK, FK
         INT ServiceID PK, FK
-        NVARCHAR ResultValue "nullable"
+        DECIMAL ResultValue "nullable"
         DATETIME2 ResultAt "nullable"
     }
     SERVICE {
         INT ServiceID PK
         NVARCHAR Name
-        NVARCHAR Category
+        VARCHAR Category
         DECIMAL CurrentPrice
         BIT IsActive
     }
     PROCEDURE_TYPE {
         INT ServiceID PK, FK
         INT DurationMinutes
-        NVARCHAR RequiredRoomType
+        VARCHAR RequiredRoomType
     }
     LAB_TEST {
         INT ServiceID PK, FK
-        NVARCHAR SampleType
+        VARCHAR SampleType
         NVARCHAR Unit
         DECIMAL RefMin "nullable"
         DECIMAL RefMax "nullable"
@@ -235,30 +244,30 @@ erDiagram
         INT ProcedureID PK
         DATETIME2 ScheduledStart
         DATETIME2 ScheduledEnd
-        NVARCHAR Status
+        VARCHAR Status
         DATETIME2 PerformedAt "nullable"
         NVARCHAR Notes "nullable"
         INT ServiceID FK
         INT ExaminationID FK
-        INT PerformedByStaffID FK
         INT BranchID FK
-        NVARCHAR RoomNo FK
+        VARCHAR RoomNo FK
         INT DeviceID FK
+        INT PerformedByStaffID FK
     }
     COVERAGE {
         INT CompanyID PK, FK
         INT ServiceID PK, FK
-        DECIMAL CoveragePercent
+        INT CoveragePercent
     }
     INSURANCE_COMPANY {
         INT CompanyID PK
-        NVARCHAR Name
-        NVARCHAR Type
+        NVARCHAR Name UK
+        VARCHAR Type
     }
     INVOICE {
         INT InvoiceID PK
         DATETIME2 IssuedAt
-        NVARCHAR ClaimStatus "nullable"
+        VARCHAR ClaimStatus "nullable"
         DATETIME2 ClaimSubmittedAt "nullable"
         DECIMAL InsurerPaidAmount "nullable"
         INT ExaminationID FK, UK
@@ -271,20 +280,20 @@ erDiagram
         INT Quantity
         DECIMAL UnitPrice
         DECIMAL InsurerShare
-        DECIMAL PatientShare
+        DECIMAL PatientShare "computed, persisted"
     }
     INVOICE_PAYMENT {
         DATETIME2 PaidAt PK
         INT InvoiceID PK, FK
         DECIMAL Amount
-        NVARCHAR Method
+        VARCHAR Method
     }
     USER_ACCOUNT {
         INT UserID PK
-        NVARCHAR Username UK
+        VARCHAR Username UK
         VARBINARY PasswordHash
         VARBINARY PasswordSalt
-        NVARCHAR Role
+        VARCHAR Role
         INT StaffID FK, UK "nullable"
         INT PatientID FK, UK "nullable"
         BIT IsActive
@@ -293,9 +302,9 @@ erDiagram
     }
     AUDIT_LOG {
         INT AuditID PK
-        NVARCHAR TableName
-        NVARCHAR RecordID
-        NVARCHAR Operation
+        VARCHAR TableName
+        VARCHAR RecordID
+        VARCHAR Operation
         NVARCHAR OldValue
         NVARCHAR NewValue "nullable"
         DATETIME2 ChangedAt
@@ -320,7 +329,7 @@ erDiagram
     ITEM ||--o{ PURCHASE_ORDER_LINE : "Contains"
     STAFF |o..o| BRANCH : "Manages"
     BRANCH ||--o{ ROOM : "Has (identifying)"
-    ROOM ||..o{ DEVICE : "Houses"
+    ROOM |o..o{ DEVICE : "Houses"
     DEVICE ||--o{ DEVICE_MAINTENANCE : "has maintenance"
     BRANCH ||..o{ STAFF : "Employs"
     STAFF ||--o{ STAFF_PHONE : "has phone"

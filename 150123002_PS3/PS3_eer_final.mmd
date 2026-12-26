@@ -1,0 +1,236 @@
+erDiagram
+    %% notation: hoffer
+    %% ============================================================================
+    %% MediTrack - Multi-Branch Outpatient Clinic Management System
+    %% CSE3055 Database Systems - Project Step #3 (final EER, as implemented) - Group G30
+    %% Conceptual EER model: 20 entity types, 38 relationships
+    %% Changes since Step #2: USER_ACCOUNT and AUDIT_LOG added (section 7);
+    %%   a device is housed in at most one room (ROOM |o--o{ DEVICE, BR-07 relaxed)
+    %% Attribute kinds: id = identifier, partial_id = partial identifier,
+    %%   composite (..), multivalued {..}, derived [..]
+    %% Cardinalities: || exactly one, o| zero or one, |{ one or more, o{ zero or more
+    %% ============================================================================
+
+    %% ---------- 1. ORGANIZATION AND PEOPLE ----------
+    BRANCH["BRANCH"] {
+        id          BranchID            PK
+        simple      Name
+        composite   Address             "(Street, District, City, PostalCode)"
+        simple      Phone
+    }
+    ROOM["ROOM (weak)"] {
+        partial_id  RoomNo              "partial identifier"
+        simple      RoomType
+        simple      Floor
+    }
+    STAFF["STAFF"] {
+        id          StaffID             PK
+        simple      IdentityNo
+        composite   Name                "(FirstName, LastName)"
+        simple      StaffType
+        simple      Specialty
+        simple      Title
+        simple      Email
+        multivalued Phone               "{Phone}"
+        simple      HireDate
+        simple      IsActive
+        multivalued Leave               "{Leave (StartDate, EndDate, Reason)}"
+    }
+    PATIENT["PATIENT"] {
+        id          PatientID           PK
+        simple      IdentityNo
+        composite   Name                "(FirstName, LastName)"
+        simple      BirthDate
+        derived     Age                 "[Age]"
+        simple      Sex
+        simple      Email
+        composite   Address             "(Street, District, City, PostalCode)"
+        multivalued Phone               "{Phone}"
+        simple      BloodType
+        multivalued Allergy             "{Allergy}"
+        multivalued ChronicCondition    "{DiagnosisCode}"
+        simple      RegisteredAt
+    }
+
+    BRANCH ||--o{ STAFF  : "Employs"
+    STAFF  ||--o| BRANCH : "Manages (StartDate)"
+    BRANCH ||--|{ ROOM   : "Has (identifying)"
+
+    %% ---------- 2. SCHEDULING AND APPOINTMENTS ----------
+    DOCTOR_SCHEDULE["DOCTOR_SCHEDULE (associative)"] {
+        id          ScheduleID          PK
+        simple      Weekday
+        simple      StartTime
+        simple      EndTime
+        simple      SlotMinutes
+        simple      ValidFrom
+        simple      ValidTo
+    }
+    APPOINTMENT["APPOINTMENT"] {
+        id          AppointmentID       PK
+        simple      AppointmentStart
+        simple      Status
+        simple      BookedAt
+        simple      Channel
+        simple      CheckedInAt
+        simple      CancelledAt
+        simple      CancelReason
+        derived     WaitingDays         "[WaitingDays]"
+    }
+
+    STAFF       ||--o{ DOCTOR_SCHEDULE : "Works on"
+    BRANCH      ||--o{ DOCTOR_SCHEDULE : "Hosts"
+    PATIENT     ||--o{ APPOINTMENT     : "Books"
+    APPOINTMENT }o--|| DOCTOR_SCHEDULE : "Is scheduled under"
+    STAFF       |o--o{ APPOINTMENT     : "Registers"
+    APPOINTMENT |o--o| APPOINTMENT     : "Reschedules (Original / Rescheduled)"
+
+    %% ---------- 3. CLINICAL WORK ----------
+    EXAMINATION["EXAMINATION"] {
+        id          ExaminationID       PK
+        simple      StartedAt
+        simple      Complaint
+        simple      Findings
+        simple      DoctorNotes
+        multivalued Diagnosis           "{Diagnosis (DiagnosisCode, IsPrimary)}"
+        multivalued Prescription        "{Prescription (Medication, Dose, Frequency, DurationDays)}"
+    }
+    PROCEDURE["PROCEDURE"] {
+        id          ProcedureID         PK
+        simple      ScheduledStart
+        simple      ScheduledEnd
+        simple      Status
+        simple      PerformedAt
+        simple      Notes
+    }
+
+    APPOINTMENT ||--o| EXAMINATION : "Results in"
+    EXAMINATION ||--o{ PROCEDURE   : "Orders"
+    STAFF       ||--o{ PROCEDURE   : "Performs"
+    PROCEDURE   }o--|| ROOM        : "Takes place in"
+
+    %% ---------- 4. SERVICE CATALOGUE (supertype / subtypes) ----------
+    SERVICE["SERVICE"] {
+        id          ServiceID           PK
+        simple      Name
+        simple      Category
+        simple      CurrentPrice
+        simple      IsActive
+    }
+    LAB_TEST["LAB_TEST"] {
+        simple      SampleType
+        simple      Unit
+        composite   ReferenceRange      "(RefMin, RefMax)"
+    }
+    PROCEDURE_TYPE["PROCEDURE_TYPE"] {
+        simple      DurationMinutes
+        simple      RequiredRoomType
+    }
+
+    EXAMINATION }o--o{ LAB_TEST       : "Requests (ResultValue, ResultAt)"
+    PROCEDURE   }o--|| PROCEDURE_TYPE : "Is of type"
+    SERVICE     ||--o| LAB_TEST       : "ISA: d, partial"
+    SERVICE     ||--o| PROCEDURE_TYPE : "ISA: d, partial"
+
+    %% ---------- 5. INSURANCE AND BILLING ----------
+    INSURANCE_COMPANY["INSURANCE_COMPANY"] {
+        id          CompanyID           PK
+        simple      Name
+        simple      Type
+    }
+    INVOICE["INVOICE"] {
+        id          InvoiceID           PK
+        simple      IssuedAt
+        derived     TotalAmount         "[TotalAmount]"
+        derived     PatientBalance      "[PatientBalance]"
+        multivalued Payment             "{Payment (Amount, Method, PaidAt)}"
+        simple      ClaimStatus
+        simple      ClaimSubmittedAt
+        simple      InsurerPaidAmount
+    }
+
+    INSURANCE_COMPANY }o--o{ SERVICE           : "Covers (CoveragePercent)"
+    PATIENT           }o--o{ INSURANCE_COMPANY : "Holds policy (PolicyNo, ValidFrom, ValidTo)"
+    EXAMINATION       ||--o| INVOICE           : "Is billed in"
+    INSURANCE_COMPANY |o--o{ INVOICE           : "Is charged"
+    INVOICE           }o--|{ SERVICE           : "Includes (Quantity, UnitPrice, InsurerShare, PatientShare)"
+    STAFF             ||--o{ INVOICE           : "Prepares"
+
+    %% ---------- 6. DEVICES, INVENTORY AND PURCHASING ----------
+    DEVICE["DEVICE"] {
+        id          DeviceID            PK
+        simple      SerialNo
+        simple      DeviceType
+        simple      Model
+        simple      Manufacturer
+        simple      PurchaseDate
+        simple      WarrantyEnd
+        simple      Status
+        multivalued Maintenance         "{Maintenance (MaintenanceType, ScheduledDate, CompletedDate, Description)}"
+    }
+    ITEM["ITEM"] {
+        id          ItemID              PK
+        simple      Name
+        simple      Category
+        simple      Unit
+        simple      UnitCost
+    }
+    SUPPLIER["SUPPLIER"] {
+        id          SupplierID          PK
+        simple      Name
+        simple      TaxNo
+        simple      Email
+        composite   Address             "(Street, District, City, PostalCode)"
+        multivalued Phone               "{Phone}"
+    }
+    PURCHASE_ORDER["PURCHASE_ORDER"] {
+        id          PurchaseOrderID     PK
+        simple      OrderDate
+        simple      ExpectedDate
+        simple      Status
+        derived     TotalAmount         "[TotalAmount]"
+    }
+    STOCK_TRANSFER["STOCK_TRANSFER"] {
+        id          TransferID          PK
+        simple      TransferDate
+        simple      Status
+    }
+
+    PROCEDURE      }o--|| DEVICE         : "Uses"
+    SERVICE        }o--o{ ITEM           : "Consumes (QuantityPerUse)"
+    ROOM           |o--o{ DEVICE         : "Houses"
+    BRANCH         }o--o{ ITEM           : "Stocks (QuantityOnHand, CriticalLevel)"
+    SUPPLIER       }o--o{ ITEM           : "Supplies (UnitPrice, LeadTimeDays)"
+    STAFF          ||--o{ PURCHASE_ORDER : "Places"
+    SUPPLIER       ||--o{ PURCHASE_ORDER : "Fulfils"
+    PURCHASE_ORDER }o--|| BRANCH         : "Is delivered to"
+    PURCHASE_ORDER }o--|{ ITEM           : "Contains (OrderedQty, UnitPrice, ReceivedQty, ReceivedAt)"
+    BRANCH         ||--o{ STOCK_TRANSFER : "Sends"
+    BRANCH         ||--o{ STOCK_TRANSFER : "Receives"
+    STOCK_TRANSFER }o--|{ ITEM           : "Moves (Quantity)"
+    STAFF          ||--o{ STOCK_TRANSFER : "Initiates"
+
+    %% ---------- 7. APPLICATION SUPPORT (added in Step #3) ----------
+    USER_ACCOUNT["USER_ACCOUNT"] {
+        id          UserID              PK
+        simple      Username
+        simple      PasswordHash
+        simple      PasswordSalt
+        simple      Role
+        simple      IsActive
+        simple      CreatedAt
+        simple      LastLoginAt
+    }
+    AUDIT_LOG["AUDIT_LOG"] {
+        id          AuditID             PK
+        simple      TableName
+        simple      RecordID
+        simple      Operation
+        simple      OldValue
+        simple      NewValue
+        simple      ChangedAt
+        simple      ChangedBy
+    }
+
+    STAFF          |o--o| USER_ACCOUNT   : "Has account"
+    PATIENT        |o--o| USER_ACCOUNT   : "Has account"
