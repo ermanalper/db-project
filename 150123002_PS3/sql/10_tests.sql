@@ -226,6 +226,7 @@ BEGIN TRAN;
 	INSERT INTO dbo.Examination (StartedAt, Complaint, AppointmentID)
 	VALUES ('2027-01-06T14:05:00', N'Control visit', 9);
 	SELECT ExaminationID, StartedAt, AppointmentID FROM dbo.Examination WHERE AppointmentID = 9;  -- 1 row
+	SELECT Status AS Status_ExpectCompleted FROM dbo.Appointment WHERE AppointmentID = 9;         -- was scheduled
 ROLLBACK;
 GO
 
@@ -363,6 +364,49 @@ BEGIN TRAN;
 	SELECT @@ROWCOUNT AS ValidRows_Expect2;
 ROLLBACK;
 GO
+-- BR-20: the device is faulty (the trigger rolls back the device change too)
+BEGIN TRY
+	BEGIN TRAN;
+	UPDATE dbo.Device SET Status = 'faulty' WHERE DeviceID = 1;
+	UPDATE dbo.[Procedure] SET Notes = N'Checked' WHERE ProcedureID = 1;
+	SELECT @@ROWCOUNT AS OldProcedureStillEditable_Expect1;
+	INSERT INTO dbo.[Procedure] (ScheduledStart, ScheduledEnd, ServiceID, ExaminationID, BranchID, RoomNo, DeviceID, PerformedByStaffID)
+	SELECT DATEADD(year, 1, ScheduledStart), DATEADD(year, 1, ScheduledEnd), ServiceID, ExaminationID, BranchID, RoomNo, DeviceID, PerformedByStaffID
+	FROM dbo.[Procedure] WHERE ProcedureID = 1;
+	ROLLBACK;
+END TRY
+BEGIN CATCH PRINT 'EXPECTED ERROR: ' + ERROR_MESSAGE(); IF @@TRANCOUNT > 0 ROLLBACK; END CATCH
+-- BR-20: the device is in maintenance on that day
+BEGIN TRY
+	BEGIN TRAN;
+	INSERT INTO dbo.DeviceMaintenance (MaintenanceType, ScheduledDate, DeviceID, CompletedDate) VALUES ('calibration', '2027-11-29', 1, '2027-12-01');
+	INSERT INTO dbo.[Procedure] (ScheduledStart, ScheduledEnd, ServiceID, ExaminationID, BranchID, RoomNo, DeviceID, PerformedByStaffID)
+	SELECT DATEADD(year, 1, ScheduledStart), DATEADD(year, 1, ScheduledEnd), ServiceID, ExaminationID, BranchID, RoomNo, DeviceID, PerformedByStaffID
+	FROM dbo.[Procedure] WHERE ProcedureID = 1;   -- 2027-11-30
+	ROLLBACK;
+END TRY
+BEGIN CATCH PRINT 'EXPECTED ERROR: ' + ERROR_MESSAGE(); IF @@TRANCOUNT > 0 ROLLBACK; END CATCH
+-- BR-20: doctor 1 in two branches at the same time (different rooms and devices), both rows in one statement
+BEGIN TRY
+	INSERT INTO dbo.[Procedure] (ScheduledStart, ScheduledEnd, ServiceID, ExaminationID, BranchID, RoomNo, DeviceID, PerformedByStaffID)
+	SELECT '2027-11-30T10:00:00', '2027-11-30T10:30:00', ServiceID, ExaminationID, BranchID, RoomNo, DeviceID, 1
+	FROM dbo.[Procedure] WHERE ProcedureID IN (1, 3);
+END TRY
+BEGIN CATCH PRINT 'EXPECTED ERROR: ' + ERROR_MESSAGE(); END CATCH
+SELECT COUNT(*) AS NewProcedures_Expect0 FROM dbo.[Procedure] WHERE ScheduledStart >= '2027-11-01';
+GO
+-- BR-20 valid case: the next procedure starts when the first one ends, a cancelled one blocks nothing
+BEGIN TRAN;
+	INSERT INTO dbo.[Procedure] (ScheduledStart, ScheduledEnd, Status, ServiceID, ExaminationID, BranchID, RoomNo, DeviceID, PerformedByStaffID)
+	SELECT x.S, x.E, x.Status, p.ServiceID, p.ExaminationID, p.BranchID, p.RoomNo, p.DeviceID, p.PerformedByStaffID
+	FROM dbo.[Procedure] p
+	CROSS JOIN (VALUES ('2027-11-30T10:00:00', '2027-11-30T10:30:00', 'scheduled'),
+					   ('2027-11-30T10:30:00', '2027-11-30T11:00:00', 'scheduled'),
+					   ('2027-11-30T10:00:00', '2027-11-30T11:00:00', 'cancelled')) x (S, E, Status)
+	WHERE p.ProcedureID = 1;
+	SELECT @@ROWCOUNT AS ValidRows_Expect3;
+ROLLBACK;
+GO
 
 PRINT '=== T10 tr_Invoice_ValidPolicy ===';
 SELECT InvoiceID, CompanyID FROM dbo.Invoice WHERE InvoiceID IN (1, 2);                 -- before: SGK
@@ -390,6 +434,28 @@ BEGIN TRY
 END TRY
 BEGIN CATCH PRINT 'EXPECTED ERROR: ' + ERROR_MESSAGE(); END CATCH
 SELECT COUNT(*) AS NewLabTests_Expect0 FROM dbo.LabTest WHERE ServiceID IN (1, 9);
+GO
+
+PRINT '=== T13 tr_DoctorSchedule_NoOverlap ===';
+SELECT ScheduleID, StaffID, BranchID, WeekDay, StartTime, EndTime, ValidFrom, ValidTo FROM dbo.DoctorSchedule WHERE ScheduleID = 1;
+-- violation: one statement, two rows; the second block overlaps block 1 in another branch -> both rejected
+BEGIN TRY
+	INSERT INTO dbo.DoctorSchedule (ScheduleID, WeekDay, StartTime, EndTime, SlotMinutes, ValidFrom, ValidTo, StaffID, BranchID)
+	SELECT 901, 7, '09:00', '10:00', 20, ValidFrom, ValidTo, StaffID, BranchID FROM dbo.DoctorSchedule WHERE ScheduleID = 1
+	UNION ALL
+	SELECT 902, WeekDay, DATEADD(minute, -30, EndTime), DATEADD(minute, 30, EndTime), 30, ValidFrom, NULL, StaffID, 2
+	FROM dbo.DoctorSchedule WHERE ScheduleID = 1;
+END TRY
+BEGIN CATCH PRINT 'EXPECTED ERROR: ' + ERROR_MESSAGE(); END CATCH
+SELECT COUNT(*) AS NewBlocks_Expect0 FROM dbo.DoctorSchedule WHERE ScheduleID IN (901, 902);
+GO
+-- valid case: a block that starts when block 1 ends does not overlap
+BEGIN TRAN;
+	INSERT INTO dbo.DoctorSchedule (ScheduleID, WeekDay, StartTime, EndTime, SlotMinutes, ValidFrom, ValidTo, StaffID, BranchID)
+	SELECT 901, WeekDay, EndTime, DATEADD(minute, 30, EndTime), 30, ValidFrom, ValidTo, StaffID, BranchID
+	FROM dbo.DoctorSchedule WHERE ScheduleID = 1;
+	SELECT COUNT(*) AS NextBlock_Expect1 FROM dbo.DoctorSchedule WHERE ScheduleID = 901;
+ROLLBACK;
 GO
 
 /* ---------- Procedures: before -> EXEC -> after; failing call shows rollback ---------- */

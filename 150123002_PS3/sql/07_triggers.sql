@@ -77,7 +77,7 @@ BEGIN
 END;
 GO
 
--- T2: BR-22 an examination needs a checked-in appointment
+-- T2: BR-22 an examination needs a checked-in appointment and completes it
 CREATE OR ALTER TRIGGER dbo.tr_Examination_RequiresCheckIn
 ON dbo.Examination
 AFTER INSERT, UPDATE
@@ -98,6 +98,12 @@ BEGIN
 		ROLLBACK TRANSACTION;
 		THROW 50022, 'BR-22: an examination needs a checked-in appointment and cannot start before check-in.', 1;
 	END
+
+	-- the examination completes the appointment
+	UPDATE a SET Status = 'completed'
+	FROM dbo.Appointment a
+	JOIN inserted i ON i.AppointmentID = a.AppointmentID
+	WHERE a.Status = 'scheduled';
 END;
 GO
 
@@ -217,6 +223,7 @@ END;
 GO
 
 -- T9: BR-21 room type fits the procedure type, room and device are in the same branch
+--     BR-20 the device is active and not in maintenance; room, device and doctor are free
 CREATE OR ALTER TRIGGER dbo.tr_Procedure_RoomAndDevice
 ON dbo.[Procedure]
 AFTER INSERT, UPDATE
@@ -233,6 +240,42 @@ BEGIN
 	BEGIN
 		ROLLBACK TRANSACTION;
 		THROW 50021, 'BR-21: wrong room type, or the device is not in the branch of the room.', 1;
+	END
+
+	-- BR-20: only new, moved or re-activated procedures (a later device fault does not block old ones)
+	DECLARE @New TABLE (ProcedureID int);
+	INSERT INTO @New
+	SELECT i.ProcedureID
+	FROM inserted i
+	LEFT JOIN deleted d ON d.ProcedureID = i.ProcedureID
+	WHERE i.Status <> 'cancelled'
+	  AND (d.ProcedureID IS NULL OR d.Status = 'cancelled' OR d.DeviceID <> i.DeviceID
+		   OR d.BranchID <> i.BranchID OR d.RoomNo <> i.RoomNo OR d.PerformedByStaffID <> i.PerformedByStaffID
+		   OR d.ScheduledStart <> i.ScheduledStart OR d.ScheduledEnd <> i.ScheduledEnd);
+
+	IF EXISTS (
+		SELECT 1 FROM @New n
+		JOIN dbo.[Procedure] p ON p.ProcedureID = n.ProcedureID
+		JOIN dbo.Device d ON d.DeviceID = p.DeviceID
+		WHERE d.Status <> 'active'
+		   OR EXISTS (SELECT 1 FROM dbo.DeviceMaintenance m
+					  WHERE m.DeviceID = p.DeviceID -- open maintenance has no end yet (same as P12)
+						AND CAST(p.ScheduledStart AS date) BETWEEN m.ScheduledDate AND ISNULL(m.CompletedDate, '9999-12-31')))
+	BEGIN
+		ROLLBACK TRANSACTION;
+		THROW 50020, 'BR-20: the device is not active or is in maintenance on that day.', 1;
+	END
+
+	IF EXISTS (
+		SELECT 1 FROM @New n
+		JOIN dbo.[Procedure] p ON p.ProcedureID = n.ProcedureID
+		JOIN dbo.[Procedure] o ON o.ProcedureID <> p.ProcedureID AND o.Status <> 'cancelled'
+			AND o.ScheduledStart < p.ScheduledEnd AND p.ScheduledStart < o.ScheduledEnd
+		WHERE o.DeviceID = p.DeviceID OR o.PerformedByStaffID = p.PerformedByStaffID
+		   OR (o.BranchID = p.BranchID AND o.RoomNo = p.RoomNo))
+	BEGIN
+		ROLLBACK TRANSACTION;
+		THROW 50020, 'BR-20: the room, the device or the doctor has another procedure at this time.', 1;
 	END
 END;
 GO
@@ -283,6 +326,26 @@ BEGIN
 	BEGIN
 		ROLLBACK TRANSACTION;
 		THROW 50012, 'BR-12: this service is already a procedure type.', 1;
+	END
+END;
+GO
+
+-- T13: BR-30 schedule blocks of the same doctor do not overlap, even in different branches
+CREATE OR ALTER TRIGGER dbo.tr_DoctorSchedule_NoOverlap
+ON dbo.DoctorSchedule
+AFTER INSERT, UPDATE
+AS
+BEGIN
+	SET NOCOUNT ON;
+	IF EXISTS (
+		SELECT 1 FROM inserted i
+		JOIN dbo.DoctorSchedule ds ON ds.StaffID = i.StaffID AND ds.WeekDay = i.WeekDay AND ds.ScheduleID <> i.ScheduleID
+		WHERE i.StartTime < ds.EndTime AND ds.StartTime < i.EndTime
+		  AND i.ValidFrom <= ISNULL(ds.ValidTo, '9999-12-31') -- ValidTo NULL = no end date
+		  AND ds.ValidFrom <= ISNULL(i.ValidTo, '9999-12-31'))
+	BEGIN
+		ROLLBACK TRANSACTION;
+		THROW 50030, 'BR-30: the doctor already has a schedule block at this time.', 1;
 	END
 END;
 GO

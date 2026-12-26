@@ -1,4 +1,4 @@
-﻿##### CSE3055 PS3 run started: 2026-12-26 16:51:03 | server alprWin11 | 16.0.1000.6
+﻿##### CSE3055 PS3 run started: 2026-12-26 18:43:59 | server alprWin11 | 16.0.1000.6
 ##### 01_create_database
 Changed database context to 'master'.
 Changed database context to 'CSE3055_150123002'.
@@ -691,6 +691,11 @@ ExaminationID|StartedAt|AppointmentID
 234|2027-01-06 14:05:00.0000000|9
 
 (1 rows affected)
+Status_ExpectCompleted
+----------------------
+completed
+
+(1 rows affected)
 === T3 tr_InvoicePayment_NotAbovePatientShare ===
 PatientShare|Paid
 ------------|----
@@ -873,6 +878,38 @@ ValidRows_Expect2
 2
 
 (1 rows affected)
+
+(1 rows affected)
+
+(1 rows affected)
+OldProcedureStillEditable_Expect1
+---------------------------------
+1
+
+(1 rows affected)
+
+(0 rows affected)
+EXPECTED ERROR: BR-20: the device is not active or is in maintenance on that day.
+
+(1 rows affected)
+
+(0 rows affected)
+EXPECTED ERROR: BR-20: the device is not active or is in maintenance on that day.
+
+(0 rows affected)
+EXPECTED ERROR: BR-20: the room, the device or the doctor has another procedure at this time.
+NewProcedures_Expect0
+---------------------
+0
+
+(1 rows affected)
+
+(3 rows affected)
+ValidRows_Expect3
+-----------------
+3
+
+(1 rows affected)
 === T10 tr_Invoice_ValidPolicy ===
 InvoiceID|CompanyID
 ---------|---------
@@ -915,6 +952,27 @@ EXPECTED ERROR: BR-12: this service is already a procedure type.
 NewLabTests_Expect0
 -------------------
 0
+
+(1 rows affected)
+=== T13 tr_DoctorSchedule_NoOverlap ===
+ScheduleID|StaffID|BranchID|WeekDay|StartTime|EndTime|ValidFrom|ValidTo
+----------|-------|--------|-------|---------|-------|---------|-------
+1|1|1|1|09:00:00.0000000|12:00:00.0000000|2026-01-01|NULL
+
+(1 rows affected)
+
+(0 rows affected)
+EXPECTED ERROR: BR-30: the doctor already has a schedule block at this time.
+NewBlocks_Expect0
+-----------------
+0
+
+(1 rows affected)
+
+(1 rows affected)
+NextBlock_Expect1
+-----------------
+1
 
 (1 rows affected)
 === P1 sp_BookAppointment ===
@@ -2134,7 +2192,7 @@ StockAfter_Same
 === SUMMARY: object counts ===
 Tables|Views|Triggers|InsteadOfTriggers|Procedures|ScalarFunctions|TableFunctions
 ------|-----|--------|-----------------|----------|---------------|--------------
-39|15|12|1|20|1|2
+39|15|13|1|20|1|2
 PrimaryKeys|CompositePKs|UniqueConstraints|ForeignKeys|CheckConstraints|DefaultConstraints|IdentityColumns|ComputedColumns|PersistedComputed
 -----------|------------|-----------------|-----------|----------------|------------------|---------------|---------------|-----------------
 39|20|10|57|71|10|10|2|1
@@ -2187,4 +2245,4 @@ TotalRows
 ---------
 4129
 === SUMMARY: end ===
-##### CSE3055 PS3 run finished: 2026-12-26 16:51:10
+##### CSE3055 PS3 run finished: 2026-12-26 18:44:06
